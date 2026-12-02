@@ -1,0 +1,210 @@
+{% extends "base.html" %}
+{% block title %}Historique — CertPath{% endblock %}
+
+{% block content %}
+
+<div class="page-hero">
+  <div class="hero-left">
+    <div class="hero-eyebrow"><i class="fa-solid fa-clock-rotate-left" style="margin-right:5px;"></i>Suivi dans le temps</div>
+    <div class="hero-title">Historique des analyses</div>
+    <div class="hero-sub">{{ resultats | length }} analyse{{ 's' if resultats | length > 1 else '' }} enregistrée{{ 's' if resultats | length > 1 else '' }}</div>
+  </div>
+  <div class="hero-right">
+    <button id="btnCompare" class="hero-btn hero-btn-outline" onclick="goCompare()" disabled style="opacity:.4;cursor:not-allowed;">
+      <i class="fa-solid fa-code-compare"></i> Comparer
+    </button>
+    <a href="{{ url_for('rapport') }}" class="hero-btn hero-btn-outline">
+      <i class="fa-solid fa-file-arrow-down"></i> Exporter
+    </a>
+    <a href="{{ url_for('formulaire') }}" class="hero-btn hero-btn-primary">
+      <i class="fa-solid fa-plus"></i> Nouvelle analyse
+    </a>
+  </div>
+</div>
+<div id="cmpHint" style="display:none;background:var(--cp-100);border:1px solid var(--cp-300);border-radius:8px;padding:8px 14px;font-size:.8rem;color:var(--cp-800);margin-bottom:12px;display:flex;align-items:center;gap:8px;">
+  <i class="fa-solid fa-circle-info"></i>
+  <span id="cmpHintText">Cochez 2 analyses à comparer.</span>
+</div>
+
+{% if not resultats %}
+<div class="cp-card" style="text-align:center;padding:60px 20px;">
+  <i class="fa-solid fa-chart-line" style="font-size:2.5rem;color:#ddd;margin-bottom:16px;display:block;"></i>
+  <div style="font-size:1rem;font-weight:600;color:#555;margin-bottom:8px;">Aucune analyse pour le moment</div>
+  <p style="color:#aab0bc;font-size:.88rem;margin-bottom:20px;">
+    Lancez votre première analyse pour visualiser vos résultats ici.
+  </p>
+  <a href="{{ url_for('formulaire') }}" class="btn-cp">
+    <i class="fa-solid fa-magnifying-glass-chart"></i>
+    Lancer une analyse
+  </a>
+</div>
+
+{% else %}
+
+<!-- PROGRESSION TIMELINE -->
+{% if resultats | length > 1 %}
+<div class="cp-card" style="margin-bottom:20px;">
+  <div class="cp-card-header">
+    <span><i class="fa-solid fa-chart-line"></i> &nbsp;Progression du score</span>
+  </div>
+  <div class="cp-card-body">
+    <canvas id="progressChart" height="120"></canvas>
+  </div>
+</div>
+{% endif %}
+
+<!-- LISTE DES ANALYSES -->
+<div class="cp-card">
+  <div class="cp-card-header">
+    <span><i class="fa-solid fa-table-list"></i> &nbsp;Toutes les analyses</span>
+  </div>
+  <div style="overflow-x:auto;">
+    <table class="cp-table">
+      <thead>
+        <tr>
+          <th>#</th>
+          <th>Secteur</th>
+          <th>Province</th>
+          <th>Employés</th>
+          <th>Score</th>
+          <th>Projeté</th>
+          <th>Niveau</th>
+          <th>Emissions</th>
+          <th>Certification</th>
+          <th>Readiness</th>
+          <th></th>
+        </tr>
+      </thead>
+      <tbody>
+        {% set col_map = {'danger':'cp-badge-red','warning':'cp-badge-orange','info':'cp-badge-blue','success':'cp-badge-green'} %}
+        {% for r in resultats | reverse %}
+        <tr>
+          <td style="color:#bbb;font-size:.8rem;">
+            <input type="checkbox" class="cmp-cb" data-idx="{{ loop.revindex0 }}" onchange="updateCompare()" style="accent-color:var(--cp-700);width:15px;height:15px;cursor:pointer;vertical-align:middle;margin-right:4px;">
+            {{ loop.index }}
+          </td>
+          <td style="font-weight:500;">{{ r.inputs.secteur_activite | replace('_',' ') | capitalize }}</td>
+          <td>{{ r.inputs.province }}</td>
+          <td>{{ r.inputs.nb_employes }}</td>
+          <td>
+            <div style="display:flex;align-items:center;gap:6px;">
+              <div style="width:32px;height:32px;border-radius:8px;background:var(--cp-100);display:flex;align-items:center;justify-content:center;font-weight:800;font-size:.85rem;color:var(--cp-800);">{{ r.score }}</div>
+            </div>
+          </td>
+          <td style="color:#198754;font-weight:600;">{{ r.score_projete }}</td>
+          <td><span class="cp-badge {{ col_map.get(r.maturite_couleur,'cp-badge-gray') }}">{{ r.maturite_label }}</span></td>
+          <td style="font-size:.82rem;">{{ r.emissions_total }} kg</td>
+          <td style="font-size:.82rem;">{{ r.inputs.certification_visee | replace('_',' ') }}</td>
+          <td>
+            {% if r.readiness.pret %}
+            <span class="cp-badge cp-badge-green"><i class="fa-solid fa-check" style="font-size:.65rem;"></i> Prêt</span>
+            {% else %}
+            <span class="cp-badge cp-badge-orange">En cours</span>
+            {% endif %}
+          </td>
+          <td>
+            <a href="{{ url_for('voir_analyse', idx=loop.revindex0) }}" style="color:var(--cp-700);font-size:.8rem;font-weight:600;text-decoration:none;">
+              Voir <i class="fa-solid fa-arrow-right" style="font-size:.65rem;"></i>
+            </a>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<!-- MINI STATS -->
+{% if resultats %}
+<div style="display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin-top:20px;">
+  <div class="kpi-tile">
+    <div class="kpi-icon green"><i class="fa-solid fa-arrow-trend-up"></i></div>
+    <div>
+      <div class="kpi-value">{{ resultats | map(attribute='score') | max }}</div>
+      <div class="kpi-label">Score maximum atteint</div>
+    </div>
+  </div>
+  <div class="kpi-tile">
+    <div class="kpi-icon blue"><i class="fa-solid fa-calculator"></i></div>
+    <div>
+      <div class="kpi-value">{{ ((resultats | map(attribute='score') | sum) / (resultats | length)) | round(1) }}</div>
+      <div class="kpi-label">Score moyen</div>
+    </div>
+  </div>
+  <div class="kpi-tile">
+    <div class="kpi-icon orange"><i class="fa-solid fa-cloud"></i></div>
+    <div>
+      <div class="kpi-value">{{ resultats | map(attribute='emissions_total') | min }}</div>
+      <div class="kpi-label">Emissions min (kgCO2e)</div>
+    </div>
+  </div>
+</div>
+{% endif %}
+
+{% endif %}
+
+{% endblock %}
+
+{% block scripts %}
+<script>
+function updateCompare() {
+  const checked = [...document.querySelectorAll('.cmp-cb:checked')];
+  const btn  = document.getElementById('btnCompare');
+  const hint = document.getElementById('cmpHint');
+  const hintTxt = document.getElementById('cmpHintText');
+  hint.style.display = 'flex';
+  if (checked.length === 0) {
+    hint.style.display = 'none';
+  } else if (checked.length === 1) {
+    hintTxt.textContent = 'Cochez une 2e analyse pour activer la comparaison.';
+    btn.disabled = true; btn.style.opacity = '.4'; btn.style.cursor = 'not-allowed';
+  } else if (checked.length === 2) {
+    hintTxt.textContent = 'Prêt — cliquez sur Comparer.';
+    btn.disabled = false; btn.style.opacity = '1'; btn.style.cursor = 'pointer';
+    // désactiver les autres
+    document.querySelectorAll('.cmp-cb:not(:checked)').forEach(cb => { cb.disabled = true; cb.style.opacity = '.3'; });
+  }
+  if (checked.length < 2) {
+    document.querySelectorAll('.cmp-cb').forEach(cb => { cb.disabled = false; cb.style.opacity = '1'; });
+  }
+}
+
+function goCompare() {
+  const checked = [...document.querySelectorAll('.cmp-cb:checked')];
+  if (checked.length !== 2) return;
+  const idxs = checked.map(cb => cb.dataset.idx);
+  window.location.href = `/comparer?a=${idxs[0]}&b=${idxs[1]}`;
+}
+</script>
+{% if resultats | length > 1 %}
+<script>
+const scores = {{ resultats | map(attribute='score') | list | tojson }};
+const ctx = document.getElementById('progressChart').getContext('2d');
+new Chart(ctx, {
+  type: 'line',
+  data: {
+    labels: scores.map((_, i) => `Analyse ${i+1}`),
+    datasets: [{
+      label: 'Score',
+      data: scores,
+      borderColor: '#2d6a4f',
+      backgroundColor: 'rgba(45,106,79,.08)',
+      borderWidth: 2.5,
+      pointBackgroundColor: '#2d6a4f',
+      pointRadius: 5,
+      fill: true,
+      tension: 0.3,
+    }]
+  },
+  options: {
+    responsive: true, maintainAspectRatio: false,
+    plugins: { legend: { display: false } },
+    scales: {
+      y: { min: 0, max: 100, grid: { color:'#f0f2f5' } },
+      x: { grid: { display: false } }
+    }
+  }
+});
+</script>
+{% endif %}
+{% endblock %}

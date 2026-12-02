@@ -1,0 +1,621 @@
+{% extends "base.html" %}
+{% block title %}Résultats — CertPath{% endblock %}
+
+{% block head %}
+<style>
+  /* ── COULEURS VERDICT ─────────────────────────── */
+  {% set couleurs_hex = {'danger':'#ef4444','warning':'#f59e0b','info':'#3b82f6','success':'#22c55e'} %}
+  {% set hex = couleurs_hex.get(r.readiness.couleur, '#22c55e') %}
+
+  /* ── TOPBAR ACTION ───────────────────────────── */
+  .res-topbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 20px;
+    gap: 16px;
+  }
+  .res-meta { font-size:.82rem; color:#8a8fa8; margin-top:2px; }
+  .res-actions { display:flex; gap:8px; flex-shrink:0; }
+
+  /* ── GRID 3 COLONNES ─────────────────────────── */
+  .res-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr 300px;
+    gap: 16px;
+  }
+  .res-col { display:flex; flex-direction:column; gap:16px; }
+
+  /* ── CARD ─────────────────────────────────────── */
+  .r2 {
+    background: #fff;
+    border-radius: 12px;
+    border: 1px solid #edf0f5;
+    box-shadow: 0 1px 8px rgba(0,0,0,.05);
+    overflow: hidden;
+  }
+  .r2-header {
+    padding: 12px 18px;
+    border-bottom: 1px solid #f0f2f5;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-weight: 700;
+    font-size: .84rem;
+    color: #1a1a2e;
+  }
+  .r2-header i { color: var(--cp-700); margin-right:4px; }
+  .r2-body { padding: 16px 18px; }
+
+  /* ── SCORE HERO ──────────────────────────────── */
+  .score-hero {
+    background: linear-gradient(135deg, var(--cp-900), var(--cp-800));
+    border-radius: 12px;
+    padding: 20px 18px;
+    color: #fff;
+    display: flex;
+    align-items: center;
+    gap: 18px;
+  }
+  .score-gauge-wrap { position:relative; flex-shrink:0; }
+  .score-gauge-wrap canvas { display:block; }
+  .gauge-label {
+    position: absolute;
+    bottom: 4px; left: 50%;
+    transform: translateX(-50%);
+    text-align: center;
+    pointer-events: none;
+  }
+  .gauge-val  { font-size:1.5rem; font-weight:800; color:#fff; line-height:1; }
+  .gauge-sub  { font-size:.6rem; color:rgba(255,255,255,.6); }
+  .score-info { flex:1; min-width:0; }
+  .score-level {
+    display: inline-block;
+    padding: 3px 10px;
+    border-radius: 20px;
+    font-size:.7rem; font-weight:700;
+    color:#fff;
+    margin-bottom:6px;
+  }
+  .score-msg  { font-size:.8rem; opacity:.8; line-height:1.4; margin-bottom:10px; }
+  .score-proj {
+    background: rgba(255,255,255,.12);
+    border-radius: 8px;
+    padding: 8px 12px;
+  }
+  .score-proj-label { font-size:.65rem; opacity:.65; }
+  .score-proj-val   { font-size:1.1rem; font-weight:800; }
+  .score-proj-gain  { font-size:.72rem; color:#86efac; font-weight:600; }
+
+  /* ── VERDICT COMPACT ─────────────────────────── */
+  .verdict-compact {
+    border-radius: 10px;
+    padding: 14px 16px;
+    border-left: 4px solid;
+    display: flex;
+    gap: 12px;
+    align-items: flex-start;
+  }
+  .verdict-compact.success { background:#f0fdf4; border-color:#22c55e; }
+  .verdict-compact.info    { background:#eff6ff; border-color:#3b82f6; }
+  .verdict-compact.warning { background:#fffbeb; border-color:#f59e0b; }
+  .verdict-compact.danger  { background:#fff1f2; border-color:#ef4444; }
+  .verdict-icon {
+    width:32px; height:32px; border-radius:8px;
+    display:flex; align-items:center; justify-content:center;
+    font-size:.85rem; flex-shrink:0; color:#fff;
+  }
+  .success .verdict-icon { background:#22c55e; }
+  .info    .verdict-icon { background:#3b82f6; }
+  .warning .verdict-icon { background:#f59e0b; }
+  .danger  .verdict-icon { background:#ef4444; }
+  .verdict-compact-title  { font-weight:800; font-size:.88rem; }
+  .success .verdict-compact-title { color:#15803d; }
+  .info    .verdict-compact-title { color:#1d4ed8; }
+  .warning .verdict-compact-title { color:#b45309; }
+  .danger  .verdict-compact-title { color:#be123c; }
+  .verdict-compact-text  { font-size:.78rem; color:#555; line-height:1.45; margin-top:2px; }
+  .verdict-compact-delay { font-size:.72rem; font-weight:700; margin-top:4px; }
+  .success .verdict-compact-delay { color:#16a34a; }
+  .info    .verdict-compact-delay { color:#2563eb; }
+  .warning .verdict-compact-delay { color:#d97706; }
+  .danger  .verdict-compact-delay { color:#e11d48; }
+
+  /* ── KPI ROW ─────────────────────────────────── */
+  .kpi-row {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 10px;
+    margin-bottom: 16px;
+  }
+  .kpi-mini {
+    background: #f8f9fa;
+    border-radius: 8px;
+    padding: 10px 12px;
+    text-align: center;
+    border: 1px solid #edf0f5;
+  }
+  .kpi-mini-val { font-size:1.1rem; font-weight:800; color:#1a1a2e; line-height:1; }
+  .kpi-mini-lbl { font-size:.65rem; color:#aab0bc; margin-top:3px; }
+
+  /* ── ACTIONS ─────────────────────────────────── */
+  .action-item2 {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 10px 0;
+    border-bottom: 1px solid #f8f9fa;
+    transition: opacity .2s;
+  }
+  .action-item2:last-child { border-bottom:none; padding-bottom:0; }
+  .action-item2.done { opacity:.45; }
+  .action-item2.done .act-label { text-decoration:line-through; }
+  .act-num {
+    width:26px; height:26px; flex-shrink:0;
+    background:var(--cp-800); color:#fff;
+    border-radius:7px;
+    display:flex; align-items:center; justify-content:center;
+    font-size:.72rem; font-weight:800;
+  }
+  .action-item2.done .act-num { background:#d1d5db; }
+  .act-label  { flex:1; font-size:.82rem; font-weight:600; color:#1a1a2e; }
+  .act-detail { font-size:.72rem; color:#aab0bc; }
+  .act-gain   { font-size:.78rem; font-weight:800; color:#059669; background:#ecfdf5; padding:2px 8px; border-radius:5px; white-space:nowrap; }
+
+  /* Checkbox action */
+  .act-check { width:18px; height:18px; flex-shrink:0; cursor:pointer; accent-color:var(--cp-700); }
+
+  /* Score réalisé */
+  .score-achieved {
+    background:#ecfdf5; border:1px solid #bbf7d0; border-radius:8px;
+    padding:8px 12px; display:flex; align-items:center; justify-content:space-between;
+    margin-top:10px; font-size:.8rem;
+  }
+  .score-achieved-label { color:#15803d; font-weight:600; }
+  .score-achieved-val   { font-size:1.1rem; font-weight:900; color:#15803d; }
+
+  /* ── EMISSIONS ───────────────────────────────── */
+  .em-chart-wrap { height:140px; position:relative; margin-bottom:12px; }
+  .em-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 6px;
+  }
+  .em-mini {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 6px 8px;
+    border-radius: 6px;
+    background: #f8f9fa;
+  }
+  .em-dot  { width:8px;height:8px;border-radius:50%;flex-shrink:0; }
+  .em-mini-val { font-size:.78rem; font-weight:700; color:#1a1a2e; }
+  .em-mini-lbl { font-size:.65rem; color:#aab0bc; }
+  .em-total-row {
+    margin-top:10px; padding-top:10px; border-top:1px solid #f0f2f5;
+    display:flex; justify-content:space-between; align-items:center;
+    font-size:.8rem;
+  }
+  .em-total-row strong { font-size:1.1rem; color:var(--cp-800); }
+
+  /* ── NIVEAUX ─────────────────────────────────── */
+  .lvl-item {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 7px 10px;
+    border-radius: 8px;
+    margin-bottom: 4px;
+    font-size: .82rem;
+  }
+  .lvl-item.active { background:#f0fdf4; }
+  .lvl-dot { width:8px;height:8px;border-radius:50%;background:#e2e6ea;flex-shrink:0; }
+  .lvl-item.active .lvl-dot { background:var(--cp-700); }
+  .lvl-name { font-weight:600; flex:1; }
+  .lvl-item.active .lvl-name { color:var(--cp-800); }
+  .lvl-range { font-size:.7rem; color:#bbb; }
+  .lvl-badge { font-size:.65rem; font-weight:700; color:var(--cp-800); background:var(--cp-200); padding:2px 7px; border-radius:10px; }
+
+  .prog-wrap { margin-top:10px; }
+  .prog-label { display:flex; justify-content:space-between; font-size:.72rem; color:#8a8fa8; margin-bottom:4px; }
+  .prog-track { height:6px; background:#e9ecef; border-radius:3px; overflow:hidden; }
+  .prog-fill  { height:100%; border-radius:3px; transition:width .6s ease; }
+
+  /* ── CERTIF ──────────────────────────────────── */
+  .certif-step {
+    display:flex; gap:10px; align-items:flex-start;
+    padding:8px 0; border-bottom:1px solid #f8f9fa;
+    font-size:.8rem; color:#333;
+  }
+  .certif-step:last-child { border-bottom:none; }
+  .certif-n {
+    width:20px; height:20px; flex-shrink:0;
+    background:var(--cp-200); color:var(--cp-800);
+    border-radius:5px;
+    display:flex; align-items:center; justify-content:center;
+    font-size:.68rem; font-weight:700;
+  }
+
+  @media(max-width:1000px){
+    .res-grid { grid-template-columns:1fr 1fr; }
+  }
+  @media(max-width:680px){
+    .res-grid { grid-template-columns:1fr; }
+    .kpi-row  { grid-template-columns:1fr 1fr; }
+  }
+</style>
+{% endblock %}
+
+{% block content %}
+{% set couleurs_hex = {'danger':'#ef4444','warning':'#f59e0b','info':'#3b82f6','success':'#22c55e'} %}
+{% set hex = couleurs_hex.get(r.readiness.couleur, '#22c55e') %}
+{% set badge_bg = {'danger':'#ef4444','warning':'#f59e0b','info':'#3b82f6','success':'#22c55e'} %}
+
+<!-- ── HERO ───────────────────────────────────── -->
+<div class="page-hero">
+  <div class="hero-left">
+    <div class="hero-eyebrow"><i class="fa-solid fa-chart-line" style="margin-right:5px;"></i>Rapport de maturité environnementale</div>
+    <div class="hero-title">{{ r.inputs.secteur_activite | replace('_',' ') | capitalize }} &middot; {{ r.inputs.province }}</div>
+    <div class="hero-sub">Score actuel : <strong>{{ r.score }}/100</strong> &nbsp;·&nbsp; Niveau : <strong>{{ r.maturite_label }}</strong> &nbsp;·&nbsp; {{ r.inputs.nb_employes }} employés</div>
+  </div>
+  <div class="hero-right">
+    <a href="{{ url_for('formulaire') }}" class="hero-btn hero-btn-outline">
+      <i class="fa-solid fa-plus"></i> Nouvelle analyse
+    </a>
+    <button onclick="window.print()" class="hero-btn hero-btn-primary">
+      <i class="fa-solid fa-print"></i> Imprimer
+    </button>
+  </div>
+</div>
+
+<!-- ── DISCLAIMER ───────────────────────────── -->
+<div style="background:#fffbeb;border:1px solid #fde68a;border-radius:10px;padding:10px 16px;margin-bottom:16px;display:flex;align-items:center;gap:10px;font-size:.78rem;color:#92400e;">
+  <i class="fa-solid fa-triangle-exclamation" style="color:#d97706;flex-shrink:0;"></i>
+  <span><strong>Estimation indicative</strong> — Ce score est généré par un modèle entraîné sur des données synthétiques à partir de déclarations PME. Il constitue un outil d'orientation, pas une évaluation réglementaire. Les valeurs d'émissions et de readiness sont des approximations.</span>
+</div>
+
+<!-- ── KPI ROW ───────────────────────────────── -->
+<div class="kpi-row">
+  <div class="kpi-mini">
+    <div class="kpi-mini-val" style="color:{{ hex }};">{{ r.score }}</div>
+    <div class="kpi-mini-lbl">Score actuel /100</div>
+  </div>
+  <div class="kpi-mini">
+    <div class="kpi-mini-val" style="color:#059669;">{{ r.score_projete }}</div>
+    <div class="kpi-mini-lbl">Score projeté</div>
+  </div>
+  <div class="kpi-mini">
+    <div class="kpi-mini-val">{{ r.emissions_total }}</div>
+    <div class="kpi-mini-lbl">kgCO₂e / mois</div>
+  </div>
+  <div class="kpi-mini">
+    <div class="kpi-mini-val">{{ r.inputs.nb_employes }}</div>
+    <div class="kpi-mini-lbl">Employés</div>
+  </div>
+</div>
+
+<!-- ── GRILLE PRINCIPALE ─────────────────────── -->
+<div class="res-grid">
+
+  <!-- COL 1 — Score + Actions -->
+  <div class="res-col">
+
+    <!-- Score hero compact -->
+    <div class="score-hero">
+      <div class="score-gauge-wrap">
+        <canvas id="gaugeChart" width="100" height="60"></canvas>
+        <div class="gauge-label">
+          <div class="gauge-val">{{ r.score }}</div>
+          <div class="gauge-sub">/100</div>
+        </div>
+      </div>
+      <div class="score-info">
+        <span class="score-level" style="background:{{ badge_bg.get(r.maturite_couleur,'#22c55e') }};">{{ r.maturite_label }}</span>
+        <div class="score-msg">{{ r.maturite_message }}</div>
+        <div class="score-proj">
+          <div class="score-proj-label">Après vos 3 premières actions</div>
+          <div>
+            <span class="score-proj-val">{{ r.score_projete }}</span>
+            <span class="score-proj-gain">&nbsp;+{{ (r.score_projete - r.score) | round(1) }} pts</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Verdict compact -->
+    <div class="verdict-compact {{ r.readiness.couleur }}">
+      <div class="verdict-icon">
+        {% if r.readiness.couleur == 'success' %}<i class="fa-solid fa-circle-check"></i>
+        {% elif r.readiness.couleur == 'info'    %}<i class="fa-solid fa-circle-info"></i>
+        {% elif r.readiness.couleur == 'warning' %}<i class="fa-solid fa-triangle-exclamation"></i>
+        {% else %}<i class="fa-solid fa-circle-xmark"></i>{% endif %}
+      </div>
+      <div>
+        <div class="verdict-compact-title">{{ r.readiness.titre }}</div>
+        <div class="verdict-compact-text">{{ r.readiness.message }}</div>
+        <div class="verdict-compact-delay">{{ r.readiness.delai }}</div>
+      </div>
+    </div>
+
+    <!-- Actions -->
+    <div class="r2" style="flex:1;">
+      <div class="r2-header">
+        <span><i class="fa-solid fa-list-check"></i>Recommandations prioritaires</span>
+        <span style="background:var(--cp-200);color:var(--cp-800);font-size:.72rem;font-weight:700;padding:2px 9px;border-radius:20px;">{{ r.actions | length }} actions</span>
+      </div>
+      <div class="r2-body">
+        {% for a in r.actions %}
+        <div class="action-item2" id="act-{{ loop.index0 }}">
+          <input type="checkbox" class="act-check" data-idx="{{ loop.index0 }}" data-gain="{{ a.gain }}" onchange="toggleAction(this)">
+          <div class="act-num">{{ loop.index }}</div>
+          <div style="flex:1;min-width:0;">
+            <div class="act-label">{{ a.label }}</div>
+            {% if a.detail %}<div class="act-detail">{{ a.detail }}</div>{% endif %}
+          </div>
+          <div class="act-gain">+{{ a.gain }} pts</div>
+        </div>
+        {% else %}
+        <div style="text-align:center;color:#8a8fa8;font-size:.85rem;padding:20px 0;">
+          Votre PME est déjà au niveau maximal 🎉
+        </div>
+        {% endfor %}
+        {% if r.actions %}
+        <div class="score-achieved" id="scoreAchieved" style="display:none;">
+          <div class="score-achieved-label"><i class="fa-solid fa-circle-check"></i> Gain réalisé</div>
+          <div>
+            <span class="score-achieved-val" id="scoreAchievedVal">{{ r.score }}</span>
+            <span style="font-size:.72rem;color:#15803d;">/100</span>
+            <span id="scoreAchievedGain" style="font-size:.74rem;font-weight:700;color:#15803d;margin-left:4px;"></span>
+          </div>
+        </div>
+        {% endif %}
+      </div>
+    </div>
+
+  </div>
+
+  <!-- COL 2 — Emissions + Niveaux -->
+  <div class="res-col">
+
+    <!-- Emissions -->
+    <div class="r2">
+      <div class="r2-header">
+        <span><i class="fa-solid fa-cloud"></i>Émissions CO₂e</span>
+        <span style="font-size:.75rem;color:#aab0bc;">kgCO₂e / mois</span>
+      </div>
+      <div class="r2-body">
+        <div class="em-chart-wrap">
+          <canvas id="emissionsChart"></canvas>
+        </div>
+        <div class="em-grid">
+          <div class="em-mini">
+            <div class="em-dot" style="background:#40916c;"></div>
+            <div>
+              <div class="em-mini-val">{{ r.emissions_elec }}</div>
+              <div class="em-mini-lbl">Électricité</div>
+            </div>
+          </div>
+          <div class="em-mini">
+            <div class="em-dot" style="background:#52b788;"></div>
+            <div>
+              <div class="em-mini-val">{{ r.emissions_chauf }}</div>
+              <div class="em-mini-lbl">Chauffage</div>
+            </div>
+          </div>
+          <div class="em-mini">
+            <div class="em-dot" style="background:#f59e0b;"></div>
+            <div>
+              <div class="em-mini-val">{{ r.emissions_mobil }}</div>
+              <div class="em-mini-lbl">Mobilité</div>
+            </div>
+          </div>
+          <div class="em-mini">
+            <div class="em-dot" style="background:#74c69d;"></div>
+            <div>
+              <div class="em-mini-val">{{ r.emissions_dechets }}</div>
+              <div class="em-mini-lbl">Déchets</div>
+            </div>
+          </div>
+        </div>
+        <div class="em-total-row">
+          <span style="color:#8a8fa8;">Total mensuel</span>
+          <strong>{{ r.emissions_total }} <span style="font-size:.72rem;font-weight:500;color:#8a8fa8;">kgCO₂e</span></strong>
+        </div>
+      </div>
+    </div>
+
+    <!-- Niveaux de maturité -->
+    <div class="r2">
+      <div class="r2-header">
+        <span><i class="fa-solid fa-stairs"></i>Niveaux de maturité</span>
+      </div>
+      <div class="r2-body">
+        {% set niveaux = [
+          (3,'Avancée','≥75 pts'),
+          (2,'Intermédiaire','55–74 pts'),
+          (1,'En développement','35–54 pts'),
+          (0,'Initiale','<35 pts'),
+        ] %}
+        {% for n, nom, seuil in niveaux %}
+        <div class="lvl-item {% if r.maturite_num == n %}active{% endif %}">
+          <div class="lvl-dot"></div>
+          <div class="lvl-name">{{ nom }}</div>
+          <div class="lvl-range">{{ seuil }}</div>
+          {% if r.maturite_num == n %}<div class="lvl-badge">Votre niveau</div>{% endif %}
+        </div>
+        {% endfor %}
+
+        <div class="prog-wrap">
+          <div class="prog-label"><span>Progression</span><span>{{ r.score }}/100</span></div>
+          <div class="prog-track">
+            <div class="prog-fill" style="width:{{ r.score }}%;background:{{ hex }};"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- COL 3 — Certification -->
+  <div class="res-col">
+
+    {% if r.etapes_certif %}
+    <div class="r2">
+      <div class="r2-header">
+        <span><i class="fa-solid fa-certificate"></i>{{ r.inputs.certification_visee | replace('_',' ') }}</span>
+        {% if r.readiness.pret %}
+        <span style="background:#dcfce7;color:#15803d;font-size:.7rem;font-weight:700;padding:2px 9px;border-radius:20px;">Prêt</span>
+        {% else %}
+        <span style="background:#fff7ed;color:#c2410c;font-size:.7rem;font-weight:700;padding:2px 9px;border-radius:20px;">En cours</span>
+        {% endif %}
+      </div>
+      <div class="r2-body">
+        {% for etape in r.etapes_certif %}
+        <div class="certif-step">
+          <div class="certif-n">{{ loop.index }}</div>
+          <div>{{ etape }}</div>
+        </div>
+        {% endfor %}
+        {% if not r.readiness.pret %}
+        <div style="margin-top:10px;background:#fffbeb;border-radius:8px;padding:10px 12px;font-size:.75rem;color:#92400e;border:1px solid #fde68a;">
+          <i class="fa-solid fa-triangle-exclamation"></i>
+          Améliorez d'abord votre score avec les actions recommandées.
+        </div>
+        {% endif %}
+      </div>
+    </div>
+    {% else %}
+    <div class="r2">
+      <div class="r2-header"><span><i class="fa-solid fa-certificate"></i>Certification</span></div>
+      <div class="r2-body" style="text-align:center;color:#aab0bc;font-size:.83rem;padding:24px 16px;">
+        Aucune certification sélectionnée.
+        <br><br>
+        <a href="{{ url_for('formulaire') }}" style="color:var(--cp-700);font-weight:600;">Relancer avec ISO 14001 ou B Corp →</a>
+      </div>
+    </div>
+    {% endif %}
+
+    <!-- Liens rapides -->
+    <div class="r2">
+      <div class="r2-header"><span><i class="fa-solid fa-bolt"></i>Actions rapides</span></div>
+      <div class="r2-body" style="display:flex;flex-direction:column;gap:8px;">
+        <a href="{{ url_for('formulaire') }}" class="btn-cp" style="justify-content:center;font-size:.82rem;padding:9px;">
+          <i class="fa-solid fa-plus"></i> Nouvelle analyse
+        </a>
+        <a href="{{ url_for('historique') }}" class="btn-cp-outline" style="justify-content:center;font-size:.82rem;padding:9px;">
+          <i class="fa-solid fa-clock-rotate-left"></i> Voir l'historique
+        </a>
+        <a href="{{ url_for('rapport') }}" class="btn-cp-outline" style="justify-content:center;font-size:.82rem;padding:9px;">
+          <i class="fa-solid fa-file-arrow-down"></i> Télécharger rapport
+        </a>
+      </div>
+    </div>
+
+  </div>
+
+</div>
+
+{% endblock %}
+
+{% block scripts %}
+<script>
+// ── Suivi des actions ─────────────────────────
+const BASE_SCORE = {{ r.score }};
+const ACTIONS_DATA = {{ r.actions | map(attribute='gain') | list | tojson }};
+const ACT_KEY = 'certpath_actions_{{ r.inputs.secteur_activite }}_{{ r.inputs.province }}_{{ r.score }}';
+
+function loadActions() {
+  try {
+    const saved = JSON.parse(localStorage.getItem(ACT_KEY) || '[]');
+    saved.forEach(idx => {
+      const cb = document.querySelector(`.act-check[data-idx="${idx}"]`);
+      if (cb) { cb.checked = true; document.getElementById('act-'+idx)?.classList.add('done'); }
+    });
+    updateScoreAchieved();
+  } catch(e) {}
+}
+
+function toggleAction(cb) {
+  const idx = parseInt(cb.dataset.idx);
+  document.getElementById('act-'+idx)?.classList.toggle('done', cb.checked);
+  try {
+    const saved = new Set(JSON.parse(localStorage.getItem(ACT_KEY) || '[]'));
+    cb.checked ? saved.add(idx) : saved.delete(idx);
+    localStorage.setItem(ACT_KEY, JSON.stringify([...saved]));
+  } catch(e) {}
+  updateScoreAchieved();
+}
+
+function updateScoreAchieved() {
+  const banner = document.getElementById('scoreAchieved');
+  if (!banner) return;
+  const checked = [...document.querySelectorAll('.act-check:checked')];
+  const gain = checked.reduce((s, cb) => s + parseFloat(cb.dataset.gain), 0);
+  if (gain > 0) {
+    const newScore = Math.min(100, BASE_SCORE + gain);
+    document.getElementById('scoreAchievedVal').textContent = newScore.toFixed(1);
+    document.getElementById('scoreAchievedGain').textContent = '+' + gain.toFixed(1) + ' pts';
+    banner.style.display = 'flex';
+  } else {
+    banner.style.display = 'none';
+  }
+}
+
+document.addEventListener('DOMContentLoaded', loadActions);
+
+// ── Gauge demi-cercle ──────────────────────────
+const scoreVal = {{ r.score }};
+const hex = '{{ hex }}';
+
+new Chart(document.getElementById('gaugeChart'), {
+  type: 'doughnut',
+  data: {
+    datasets: [{
+      data: [scoreVal, 100 - scoreVal],
+      backgroundColor: [hex, 'rgba(255,255,255,.15)'],
+      borderWidth: 0,
+      circumference: 180,
+      rotation: 270,
+    }]
+  },
+  options: {
+    responsive: false,
+    cutout: '68%',
+    plugins: { legend:{display:false}, tooltip:{enabled:false} }
+  }
+});
+
+// ── Donut émissions ────────────────────────────
+new Chart(document.getElementById('emissionsChart'), {
+  type: 'doughnut',
+  data: {
+    labels: ['Électricité','Chauffage','Mobilité','Déchets'],
+    datasets: [{
+      data: [{{ r.emissions_elec }}, {{ r.emissions_chauf }}, {{ r.emissions_mobil }}, {{ r.emissions_dechets }}],
+      backgroundColor: ['#40916c','#52b788','#f59e0b','#74c69d'],
+      borderWidth: 2,
+      borderColor: '#fff',
+      hoverOffset: 4,
+    }]
+  },
+  options: {
+    responsive: true,
+    maintainAspectRatio: false,
+    cutout: '62%',
+    plugins: {
+      legend: { display:false },
+      tooltip: {
+        callbacks: {
+          label: ctx => {
+            const total = {{ r.emissions_total }};
+            const pct = total > 0 ? Math.round(ctx.raw / total * 100) : 0;
+            return ` ${ctx.label} : ${ctx.raw} kg (${pct}%)`;
+          }
+        }
+      }
+    }
+  }
+});
+</script>
+{% endblock %}

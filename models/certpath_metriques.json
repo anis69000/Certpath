@@ -1,0 +1,35 @@
+{
+  "version": "CertPath v3",
+  "dataset_n": 27000,
+  "features": [
+    "secteur_enc",
+    "province_enc",
+    "nb_employes",
+    "surface_m2",
+    "conso_kwh_mois",
+    "ener_enc",
+    "chauf_enc",
+    "panneaux_solaires",
+    "km_deplacements_mois",
+    "part_avion_pct",
+    "teletravail_pct",
+    "dechets_kg_mois",
+    "recyclage_pct",
+    "achats_locaux_pct",
+    "cert_enc",
+    "emissions_elec",
+    "emissions_chauf",
+    "emissions_mobil",
+    "emissions_dechets",
+    "emissions_total"
+  ],
+  "MAE": 2.843,
+  "R2": 0.9781,
+  "accuracy": 0.8926,
+  "label_maturite": {
+    "0": "Initiale (score < 35)",
+    "1": "En_developpement (35-54)",
+    "2": "Intermediaire (55-74)",
+    "3": "Avancee (>= 75)"
+  }
+}

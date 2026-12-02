@@ -1,0 +1,564 @@
+{% extends "base.html" %}
+{% block title %}Profil entreprise — CertPath{% endblock %}
+
+{% block head %}
+<style>
+  /* ── HERO PROFIL ─────────────────────────────── */
+  .profil-hero {
+    background: linear-gradient(135deg, var(--cp-900) 0%, var(--cp-800) 60%, var(--cp-700) 100%);
+    border-radius: 16px;
+    padding: 28px 32px;
+    display: flex;
+    align-items: center;
+    gap: 24px;
+    margin-bottom: 24px;
+    position: relative;
+    overflow: hidden;
+    color: #fff;
+  }
+  .profil-hero::before {
+    content:'';
+    position:absolute; top:-55px; right:-55px;
+    width:200px; height:200px;
+    border-radius:50%;
+    background:rgba(255,255,255,.06);
+    pointer-events:none;
+  }
+  .profil-hero::after {
+    content:'';
+    position:absolute; bottom:-35px; right:130px;
+    width:120px; height:120px;
+    border-radius:50%;
+    background:rgba(255,255,255,.04);
+    pointer-events:none;
+  }
+  .hero-avatar {
+    width: 72px; height: 72px;
+    border-radius: 20px;
+    background: rgba(255,255,255,.2);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 1.6rem; font-weight: 800; color: #fff;
+    flex-shrink: 0;
+    position: relative; z-index: 1;
+    border: 2px solid rgba(255,255,255,.25);
+    letter-spacing: -1px;
+  }
+  .hero-info { flex: 1; min-width:0; position: relative; z-index: 1; }
+  .hero-name { font-size: 1.45rem; font-weight: 800; color: #fff; margin-bottom: 4px; }
+  .hero-meta { font-size: .82rem; color: rgba(255,255,255,.7); display:flex; gap:16px; flex-wrap:wrap; }
+  .hero-meta-item { display:flex; align-items:center; gap:5px; }
+  .hero-empty-hint { font-size:.88rem; color:rgba(255,255,255,.65); font-style:italic; }
+  .hero-action { position:relative;z-index:1; flex-shrink:0; }
+  .hero-action a {
+    padding: 10px 20px;
+    background: rgba(255,255,255,.18);
+    color: #fff;
+    border: 1.5px solid rgba(255,255,255,.3);
+    border-radius: 10px;
+    font-size: .84rem; font-weight: 700;
+    text-decoration: none;
+    display: flex; align-items: center; gap: 8px;
+    transition: background .15s;
+  }
+  .hero-action a:hover { background: rgba(255,255,255,.26); }
+
+  /* ── STATS STRIP ─────────────────────────────── */
+  .stats-strip {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 12px;
+    margin-bottom: 24px;
+  }
+  .stat-tile {
+    background: #fff;
+    border-radius: 12px;
+    border: 1px solid #edf0f5;
+    box-shadow: 0 1px 6px rgba(0,0,0,.04);
+    padding: 14px 16px;
+    text-align: center;
+  }
+  .stat-icon {
+    width: 34px; height: 34px;
+    border-radius: 9px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: .82rem;
+    margin: 0 auto 8px;
+  }
+  .stat-icon.green  { background: var(--cp-200); color: var(--cp-800); }
+  .stat-icon.blue   { background: #dbeafe; color: #1d4ed8; }
+  .stat-icon.orange { background: #fef3c7; color: #d97706; }
+  .stat-icon.teal   { background: #ccfbf1; color: #0f766e; }
+  .stat-val { font-size: 1.3rem; font-weight: 800; color: #1a1a2e; line-height: 1; }
+  .stat-lbl { font-size: .68rem; color: #aab0bc; margin-top: 3px; }
+
+  /* ── FORM SECTIONS ───────────────────────────── */
+  .pf-section {
+    background: #fff;
+    border-radius: 14px;
+    box-shadow: 0 2px 10px rgba(0,0,0,.05);
+    border: 1px solid #edf0f5;
+    margin-bottom: 14px;
+    overflow: hidden;
+    transition: box-shadow .2s;
+  }
+  .pf-section:focus-within {
+    box-shadow: 0 4px 18px rgba(45,106,79,.1);
+    border-color: #c3e6cb;
+  }
+  .pf-header {
+    padding: 15px 20px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    border-bottom: 1px solid #f0f2f5;
+  }
+  .pf-icon {
+    width: 36px; height: 36px;
+    border-radius: 10px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: .88rem; flex-shrink: 0;
+  }
+  .pf-icon.green  { background: var(--cp-200); color: var(--cp-800); }
+  .pf-icon.blue   { background: #dbeafe; color: #1d4ed8; }
+  .pf-icon.purple { background: #ede9fe; color: #7c3aed; }
+  .pf-title { font-weight: 700; font-size: .92rem; color: #1a1a2e; }
+  .pf-sub   { font-size: .75rem; color: #aab0bc; margin-top: 1px; }
+  .pf-body  { padding: 6px 20px 20px; }
+
+  /* ── FIELDS ──────────────────────────────────── */
+  .cp-label {
+    display: block;
+    font-size: .78rem;
+    font-weight: 600;
+    color: #444;
+    margin-bottom: 5px;
+    margin-top: 15px;
+  }
+  .cp-label span { font-weight: 400; color: #aab0bc; }
+  .cp-input, .cp-select {
+    width: 100%;
+    padding: 9px 13px;
+    border: 1.5px solid #e2e6ea;
+    border-radius: 9px;
+    font-size: .86rem;
+    background: #fff;
+    color: #1a1a2e;
+    outline: none;
+    transition: border-color .15s, box-shadow .15s;
+    font-family: 'Inter', sans-serif;
+  }
+  .cp-input:focus, .cp-select:focus {
+    border-color: var(--cp-500);
+    box-shadow: 0 0 0 3px rgba(82,183,136,.13);
+  }
+  .cp-hint { font-size: .72rem; color: #aab0bc; margin-top: 4px; display:flex; align-items:center; gap:4px; }
+  .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 0 16px; }
+  .col-full { grid-column: 1 / -1; }
+
+  /* ── CERTIF CARD ─────────────────────────────── */
+  .certif-cards {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    margin-top: 15px;
+  }
+  .certif-card {
+    border: 2px solid #e2e6ea;
+    border-radius: 10px;
+    padding: 12px 14px;
+    cursor: pointer;
+    transition: border-color .15s, background .15s;
+    display: flex;
+    gap: 10px;
+    align-items: flex-start;
+    position: relative;
+  }
+  .certif-card:hover { border-color: var(--cp-400); background: var(--cp-50, #f8fff9); }
+  .certif-card.selected { border-color: var(--cp-600); background: var(--cp-100); }
+  .certif-card input[type=radio] {
+    position: absolute;
+    opacity: 0;
+    pointer-events: none;
+  }
+  .certif-card-icon {
+    width: 32px; height: 32px;
+    border-radius: 8px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: .8rem;
+    flex-shrink: 0;
+    background: #f0f2f5;
+    color: #666;
+    transition: background .15s, color .15s;
+  }
+  .certif-card.selected .certif-card-icon { background: var(--cp-700); color: #fff; }
+  .certif-card-info {}
+  .certif-card-name { font-size: .82rem; font-weight: 700; color: #1a1a2e; }
+  .certif-card-desc { font-size: .72rem; color: #aab0bc; margin-top: 2px; line-height: 1.35; }
+  .certif-card.selected .certif-card-name { color: var(--cp-800); }
+  .certif-card-check {
+    margin-left: auto;
+    width: 18px; height: 18px;
+    border-radius: 50%;
+    border: 2px solid #d1d5db;
+    display: flex; align-items: center; justify-content: center;
+    flex-shrink: 0;
+    font-size: .6rem;
+    color: transparent;
+    transition: all .15s;
+  }
+  .certif-card.selected .certif-card-check {
+    background: var(--cp-700);
+    border-color: var(--cp-700);
+    color: #fff;
+  }
+
+  /* ── HISTORIQUE ──────────────────────────────── */
+  .hist-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 10px 0;
+    border-bottom: 1px solid #f0f2f5;
+    gap: 12px;
+  }
+  .hist-row:last-child { border-bottom: none; }
+  .hist-score-bubble {
+    width: 42px; height: 42px;
+    border-radius: 12px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: .88rem; font-weight: 800;
+    flex-shrink: 0;
+  }
+  .hist-info { flex: 1; min-width: 0; }
+  .hist-label { font-size: .82rem; font-weight: 600; color: #1a1a2e; }
+  .hist-sub   { font-size: .72rem; color: #aab0bc; margin-top: 1px; }
+
+  /* ── SUBMIT BAR ──────────────────────────────── */
+  .pf-submit {
+    background: #fff;
+    border-radius: 14px;
+    border: 1px solid #edf0f5;
+    box-shadow: 0 2px 10px rgba(0,0,0,.05);
+    padding: 18px 20px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-top: 6px;
+  }
+  .pf-submit-hint { font-size: .78rem; color: #aab0bc; }
+
+  /* ── VIDE ────────────────────────────────────── */
+  .empty-banner {
+    background: var(--cp-100);
+    border: 1.5px dashed var(--cp-400);
+    border-radius: 12px;
+    padding: 20px;
+    text-align: center;
+    font-size: .82rem;
+    color: var(--cp-800);
+    margin-top: 15px;
+  }
+
+  @media (max-width: 720px) {
+    .stats-strip { grid-template-columns: 1fr 1fr; }
+    .grid-2      { grid-template-columns: 1fr; }
+    .certif-cards{ grid-template-columns: 1fr; }
+    .profil-hero { flex-direction: column; align-items: flex-start; }
+  }
+</style>
+{% endblock %}
+
+{% block content %}
+
+<!-- ── HERO ─────────────────────────────────────── -->
+<div class="profil-hero">
+  <div class="hero-avatar">
+    {% if profil %}{{ profil.nom[:2].upper() }}{% else %}<i class="fa-solid fa-building" style="font-size:1.3rem;"></i>{% endif %}
+  </div>
+  <div class="hero-info" style="position:relative;z-index:1;flex:1;min-width:0;">
+    <div style="font-size:.72rem;font-weight:700;opacity:.6;text-transform:uppercase;letter-spacing:.09em;margin-bottom:5px;">
+      <i class="fa-solid fa-building" style="margin-right:5px;"></i>Profil d'entreprise
+    </div>
+    {% if profil %}
+      <div class="hero-name">{{ profil.nom }}</div>
+      <div class="hero-meta">
+        <span class="hero-meta-item"><i class="fa-solid fa-industry"></i> {{ profil.secteur | replace('_',' ') | capitalize }}</span>
+        <span class="hero-meta-item"><i class="fa-solid fa-location-dot"></i> {{ profil.province }}</span>
+        <span class="hero-meta-item"><i class="fa-solid fa-users"></i> {{ profil.nb_employes }} employés</span>
+        {% if profil.certification_visee and profil.certification_visee != 'Score_seul' %}
+        <span class="hero-meta-item"><i class="fa-solid fa-certificate"></i> {{ profil.certification_visee | replace('_',' ') }}</span>
+        {% endif %}
+      </div>
+    {% else %}
+      <div class="hero-name" style="color:rgba(255,255,255,.5);">Aucun profil enregistré</div>
+      <div class="hero-empty-hint">Remplissez le formulaire ci-dessous pour créer votre profil d'entreprise.</div>
+    {% endif %}
+  </div>
+  {% if profil %}
+  <div class="hero-action" style="position:relative;z-index:1;flex-shrink:0;">
+    <a href="{{ url_for('formulaire') }}" class="hero-btn hero-btn-primary" style="text-decoration:none;">
+      <i class="fa-solid fa-magnifying-glass-chart"></i> Lancer une analyse
+    </a>
+  </div>
+  {% endif %}
+</div>
+
+<!-- ── STATS (si analyses existantes) ────────────── -->
+{% if profil and resultats %}
+{% set dernier = resultats[-1] %}
+{% set col_map = {'danger':'#ef4444','warning':'#f59e0b','info':'#3b82f6','success':'#22c55e'} %}
+<div class="stats-strip">
+  <div class="stat-tile">
+    <div class="stat-icon green"><i class="fa-solid fa-magnifying-glass-chart"></i></div>
+    <div class="stat-val">{{ resultats | length }}</div>
+    <div class="stat-lbl">Analyse{% if resultats|length > 1 %}s{% endif %} réalisée{% if resultats|length > 1 %}s{% endif %}</div>
+  </div>
+  <div class="stat-tile">
+    <div class="stat-icon blue"><i class="fa-solid fa-gauge-high"></i></div>
+    <div class="stat-val" style="color:{{ col_map.get(dernier.maturite_couleur,'#1a1a2e') }};">{{ dernier.score }}</div>
+    <div class="stat-lbl">Dernier score /100</div>
+  </div>
+  <div class="stat-tile">
+    <div class="stat-icon orange"><i class="fa-solid fa-smog"></i></div>
+    <div class="stat-val">{{ dernier.emissions_total }}</div>
+    <div class="stat-lbl">kgCO₂e / mois</div>
+  </div>
+  <div class="stat-tile">
+    <div class="stat-icon teal"><i class="fa-solid fa-award"></i></div>
+    <div class="stat-val" style="font-size:1rem;">
+      {% if dernier.readiness.pret %}
+        <span style="color:#059669;">Prêt</span>
+      {% else %}
+        <span style="color:#d97706;">En cours</span>
+      {% endif %}
+    </div>
+    <div class="stat-lbl">Readiness certif.</div>
+  </div>
+</div>
+{% endif %}
+
+<!-- ── FORMULAIRE ────────────────────────────────── -->
+<form method="POST" action="{{ url_for('profil') }}" id="profilForm">
+
+  <!-- SECTION 1 — IDENTITÉ -->
+  <div class="pf-section">
+    <div class="pf-header">
+      <div class="pf-icon green"><i class="fa-solid fa-building"></i></div>
+      <div>
+        <div class="pf-title">Identité de l'entreprise</div>
+        <div class="pf-sub">Nom, secteur, localisation et taille</div>
+      </div>
+    </div>
+    <div class="pf-body">
+      <div class="grid-2">
+        <div class="col-full">
+          <label class="cp-label">Nom de l'entreprise <span>*</span></label>
+          <input class="cp-input" type="text" name="nom"
+            value="{{ profil.nom if profil else '' }}"
+            placeholder="ex. Dupont Services SAS" required>
+        </div>
+        <div>
+          <label class="cp-label">Secteur d'activité <span>*</span></label>
+          <select class="cp-select" name="secteur" required>
+            <option value="">Sélectionner…</option>
+            {% set secteurs = [
+              ('commerce','Commerce / Retail'),
+              ('industrie','Industrie / Fabrication'),
+              ('services','Services professionnels'),
+              ('restauration','Restauration / Hôtellerie'),
+              ('construction','Construction / BTP'),
+              ('transport','Transport / Logistique'),
+              ('sante','Santé / Médical'),
+              ('education','Éducation / Formation'),
+            ] %}
+            {% for val, lbl in secteurs %}
+            <option value="{{ val }}" {% if profil and profil.secteur == val %}selected{% endif %}>{{ lbl }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div>
+          <label class="cp-label">Région / Pays <span>*</span></label>
+          <select class="cp-select" name="province" required>
+            <option value="">Sélectionner…</option>
+            <optgroup label="France">
+              <option value="FR" {% if profil and profil.province == 'FR' %}selected{% elif not profil %}selected{% endif %}>France</option>
+            </optgroup>
+            <optgroup label="Canada">
+              {% for code, nom in [('QC','Québec'),('ON','Ontario'),('BC','Colombie-Britannique'),('AB','Alberta'),('MB','Manitoba'),('SK','Saskatchewan'),('NB','Nouveau-Brunswick'),('NS','Nouvelle-Écosse')] %}
+              <option value="{{ code }}" {% if profil and profil.province == code %}selected{% endif %}>{{ nom }}</option>
+              {% endfor %}
+            </optgroup>
+          </select>
+        </div>
+        <div>
+          <label class="cp-label">Nombre d'employés</label>
+          <input class="cp-input" type="number" name="nb_employes" min="1" max="500"
+            value="{{ profil.nb_employes if profil else '' }}" placeholder="ex. 25">
+        </div>
+        <div>
+          <label class="cp-label">Surface des locaux <span>(m²)</span></label>
+          <input class="cp-input" type="number" name="surface_m2" min="20" max="5000"
+            value="{{ profil.surface_m2 if profil else '' }}" placeholder="ex. 300">
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- SECTION 2 — CONTACT -->
+  <div class="pf-section">
+    <div class="pf-header">
+      <div class="pf-icon blue"><i class="fa-solid fa-address-card"></i></div>
+      <div>
+        <div class="pf-title">Contact &amp; Équipe</div>
+        <div class="pf-sub">Coordonnées et responsable environnement</div>
+      </div>
+    </div>
+    <div class="pf-body">
+      <div class="grid-2">
+        <div class="col-full">
+          <label class="cp-label">Adresse</label>
+          <input class="cp-input" type="text" name="adresse"
+            value="{{ profil.adresse if profil else '' }}"
+            placeholder="12 rue de la Paix, 75001 Paris">
+        </div>
+        <div>
+          <label class="cp-label">Site web</label>
+          <input class="cp-input" type="url" name="site_web"
+            value="{{ profil.site_web if profil else '' }}"
+            placeholder="https://monentreprise.fr">
+          <p class="cp-hint"><i class="fa-solid fa-link"></i> Optionnel, apparaît dans le rapport exporté.</p>
+        </div>
+        <div>
+          <label class="cp-label">Responsable environnement</label>
+          <input class="cp-input" type="text" name="responsable"
+            value="{{ profil.responsable if profil else '' }}"
+            placeholder="Prénom Nom">
+          <p class="cp-hint"><i class="fa-solid fa-user-tie"></i> Référent interne pour les démarches de certification.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- SECTION 3 — CERTIFICATION -->
+  <div class="pf-section">
+    <div class="pf-header">
+      <div class="pf-icon purple"><i class="fa-solid fa-certificate"></i></div>
+      <div>
+        <div class="pf-title">Certification visée</div>
+        <div class="pf-sub">Oriente le verdict et la feuille de route de chaque analyse</div>
+      </div>
+    </div>
+    <div class="pf-body">
+      <div class="certif-cards" id="certifCards">
+
+        {% set certifs = [
+          ('Score_seul',         'fa-chart-line',   'Score seul',        'Évaluation sans démarche de certification'),
+          ('ISO_14001',          'fa-leaf',         'ISO 14001',         'Système de management environnemental (SME)'),
+          ('B_Corp',             'fa-award',        'B Corp',            'Certification globale — 5 dimensions d\'impact'),
+          ('Label_Bas_Carbone',  'fa-seedling',     'Label Bas-Carbone', 'Crédits carbone ADEME — spécifique France'),
+        ] %}
+
+        {% for val, ico, nom, desc in certifs %}
+        {% set current = profil.certification_visee if profil else 'Score_seul' %}
+        <label class="certif-card {% if current == val %}selected{% endif %}" data-val="{{ val }}">
+          <input type="radio" name="certification_visee" value="{{ val }}" {% if current == val %}checked{% endif %}>
+          <div class="certif-card-icon"><i class="fa-solid {{ ico }}"></i></div>
+          <div class="certif-card-info">
+            <div class="certif-card-name">{{ nom }}</div>
+            <div class="certif-card-desc">{{ desc }}</div>
+          </div>
+          <div class="certif-card-check"><i class="fa-solid fa-check"></i></div>
+        </label>
+        {% endfor %}
+
+      </div>
+    </div>
+  </div>
+
+  <!-- SUBMIT -->
+  <div class="pf-submit">
+    <div class="pf-submit-hint">
+      <i class="fa-solid fa-shield-halved" style="color:var(--cp-700);margin-right:4px;"></i>
+      Les données restent en mémoire locale, aucun envoi externe.
+    </div>
+    <div style="display:flex;gap:10px;">
+      <button class="btn-cp-outline" type="reset" onclick="setTimeout(syncCards,30)">
+        <i class="fa-solid fa-rotate-left"></i> Réinitialiser
+      </button>
+      <button class="btn-cp" type="submit">
+        <i class="fa-solid fa-floppy-disk"></i> Sauvegarder le profil
+      </button>
+    </div>
+  </div>
+
+</form>
+
+<!-- ── HISTORIQUE ─────────────────────────────────── -->
+{% if profil and resultats %}
+{% set derniers = resultats[-4:] | reverse | list %}
+<div style="margin-top:20px;">
+  <div class="pf-section">
+    <div class="pf-header">
+      <div class="pf-icon green"><i class="fa-solid fa-clock-rotate-left"></i></div>
+      <div>
+        <div class="pf-title">Dernières analyses</div>
+        <div class="pf-sub">{{ resultats | length }} analyse{% if resultats|length > 1 %}s{% endif %} enregistrée{% if resultats|length > 1 %}s{% endif %} au total</div>
+      </div>
+      <a href="{{ url_for('historique') }}" style="margin-left:auto;font-size:.78rem;color:var(--cp-700);text-decoration:none;font-weight:700;">
+        Voir tout <i class="fa-solid fa-arrow-right" style="font-size:.65rem;"></i>
+      </a>
+    </div>
+    <div class="pf-body" style="padding-top:4px;">
+      {% set col_bg  = {'danger':'#fff1f2','warning':'#fffbeb','info':'#eff6ff','success':'#f0fdf4'} %}
+      {% set col_txt = {'danger':'#be123c','warning':'#b45309','info':'#1d4ed8','success':'#15803d'} %}
+      {% for r in derniers %}
+      <div class="hist-row">
+        <div class="hist-score-bubble"
+             style="background:{{ col_bg.get(r.maturite_couleur,'#f0f2f5') }};color:{{ col_txt.get(r.maturite_couleur,'#333') }};">
+          {{ r.score }}
+        </div>
+        <div class="hist-info">
+          <div class="hist-label">{{ r.maturite_label }}</div>
+          <div class="hist-sub">{{ r.emissions_total }} kgCO₂e · {{ r.inputs.certification_visee | replace('_',' ') }}</div>
+        </div>
+        <div>
+          {% if r.readiness.pret %}
+            <span class="cp-badge cp-badge-green">Prêt</span>
+          {% else %}
+            <span class="cp-badge cp-badge-orange">En cours</span>
+          {% endif %}
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+</div>
+{% elif profil %}
+<div class="empty-banner" style="max-width:100%;margin-top:16px;">
+  <i class="fa-solid fa-magnifying-glass-chart" style="font-size:1.3rem;margin-bottom:8px;display:block;"></i>
+  Aucune analyse encore effectuée.<br>
+  <a href="{{ url_for('formulaire') }}" style="color:var(--cp-800);font-weight:700;text-decoration:none;">Lancer la première analyse</a>
+</div>
+{% endif %}
+
+{% endblock %}
+
+{% block scripts %}
+<script>
+// Certif card selection
+function syncCards() {
+  document.querySelectorAll('.certif-card').forEach(card => {
+    const radio = card.querySelector('input[type=radio]');
+    card.classList.toggle('selected', radio.checked);
+  });
+}
+document.querySelectorAll('.certif-card').forEach(card => {
+  card.addEventListener('click', () => {
+    const radio = card.querySelector('input[type=radio]');
+    radio.checked = true;
+    syncCards();
+  });
+});
+</script>
+{% endblock %}

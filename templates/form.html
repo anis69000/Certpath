@@ -1,0 +1,992 @@
+{% extends "base.html" %}
+{% block title %}Nouvelle analyse — CertPath{% endblock %}
+
+{% block head %}
+<style>
+  /* ── STEPPER ─────────────────────────────────── */
+  .stepper {
+    display: flex;
+    align-items: center;
+    gap: 0;
+    margin-bottom: 32px;
+    max-width: 720px;
+    margin-left: auto;
+    margin-right: auto;
+  }
+  .step-item {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex: 1;
+    position: relative;
+  }
+  .step-item:not(:last-child)::after {
+    content: '';
+    flex: 1;
+    height: 2px;
+    background: #e2e6ea;
+    margin: 0 8px;
+    border-radius: 1px;
+  }
+  .step-num {
+    width: 34px; height: 34px;
+    border-radius: 50%;
+    border: 2px solid #e2e6ea;
+    background: #fff;
+    display: flex; align-items: center; justify-content: center;
+    font-size: .82rem;
+    font-weight: 700;
+    color: #bbb;
+    flex-shrink: 0;
+    transition: all .25s;
+  }
+  .step-label { font-size: .8rem; font-weight: 600; color: #aab0bc; white-space: nowrap; transition: color .25s; }
+  .step-item.active   .step-num   { background: var(--cp-800); border-color: var(--cp-800); color: #fff; }
+  .step-item.active   .step-label { color: var(--cp-800); }
+  .step-item.done     .step-num   { background: var(--cp-200); border-color: var(--cp-500); color: var(--cp-800); }
+  .step-item.done     .step-label { color: var(--cp-700); }
+
+  /* ── SECTION CARD ────────────────────────────── */
+  .form-section {
+    background: #fff;
+    border-radius: 14px;
+    box-shadow: 0 2px 12px rgba(0,0,0,.06);
+    border: 1px solid #edf0f5;
+    margin-bottom: 16px;
+    overflow: hidden;
+    transition: box-shadow .2s;
+  }
+  .form-section:focus-within {
+    box-shadow: 0 4px 20px rgba(45,106,79,.12);
+    border-color: #c3e6cb;
+  }
+  .form-section-header {
+    padding: 16px 22px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    cursor: pointer;
+    user-select: none;
+  }
+  .section-icon {
+    width: 38px; height: 38px;
+    border-radius: 10px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: .95rem;
+    flex-shrink: 0;
+  }
+  .section-icon.green  { background: var(--cp-200); color: var(--cp-800); }
+  .section-icon.blue   { background: #dbeafe; color: #1d4ed8; }
+  .section-icon.orange { background: #fef3c7; color: #d97706; }
+  .section-icon.teal   { background: #ccfbf1; color: #0f766e; }
+  .section-title { font-weight: 700; font-size: .95rem; color: #1a1a2e; }
+  .section-sub   { font-size: .78rem; color: #aab0bc; margin-top: 1px; }
+  .section-badge {
+    margin-left: auto;
+    font-size: .7rem; font-weight: 700;
+    padding: 2px 10px; border-radius: 20px;
+    background: var(--cp-200); color: var(--cp-800);
+  }
+  .form-section-body {
+    padding: 6px 22px 22px;
+    border-top: 1px solid #f0f2f5;
+  }
+
+  /* ── FIELD ───────────────────────────────────── */
+  .field-wrap { margin-bottom: 0; }
+  .cp-label {
+    display: block;
+    font-size: .8rem;
+    font-weight: 600;
+    color: #444;
+    margin-bottom: 6px;
+    margin-top: 16px;
+  }
+  .cp-label span { font-weight: 400; color: #aab0bc; }
+  .cp-input, .cp-select {
+    width: 100%;
+    padding: 10px 14px;
+    border: 1.5px solid #e2e6ea;
+    border-radius: 9px;
+    font-size: .88rem;
+    background: #fff;
+    color: #1a1a2e;
+    outline: none;
+    transition: border-color .15s, box-shadow .15s;
+    font-family: 'Inter', sans-serif;
+  }
+  .cp-input:focus, .cp-select:focus {
+    border-color: var(--cp-500);
+    box-shadow: 0 0 0 3px rgba(82,183,136,.15);
+  }
+  .cp-hint { font-size: .74rem; color: #aab0bc; margin-top: 5px; display:flex; align-items:center; gap:4px; }
+
+  /* ── TOGGLE SOLAIRE ──────────────────────────── */
+  .toggle-wrap {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    margin-top: 20px;
+    padding: 14px 16px;
+    background: #f8f9fa;
+    border-radius: 10px;
+    border: 1.5px solid #e2e6ea;
+    cursor: pointer;
+    transition: border-color .15s, background .15s;
+  }
+  .toggle-wrap:hover { border-color: var(--cp-500); background: var(--cp-100); }
+  .toggle-wrap input[type=checkbox] { display: none; }
+  .toggle-track {
+    width: 42px; height: 24px;
+    background: #ddd;
+    border-radius: 12px;
+    position: relative;
+    flex-shrink: 0;
+    transition: background .2s;
+  }
+  .toggle-track::after {
+    content: '';
+    width: 18px; height: 18px;
+    background: #fff;
+    border-radius: 50%;
+    position: absolute;
+    top: 3px; left: 3px;
+    transition: transform .2s;
+    box-shadow: 0 1px 4px rgba(0,0,0,.2);
+  }
+  input:checked + .toggle-track { background: var(--cp-700); }
+  input:checked + .toggle-track::after { transform: translateX(18px); }
+  .toggle-label { font-size: .88rem; font-weight: 600; color: #333; }
+  .toggle-sub   { font-size: .75rem; color: #aab0bc; }
+
+  /* ── GRID ────────────────────────────────────── */
+  .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 0 16px; }
+  .grid-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 0 16px; }
+  .col-full { grid-column: 1 / -1; }
+
+  /* ── SUBMIT BAR ──────────────────────────────── */
+  .submit-bar {
+    background: #fff;
+    border-radius: 14px;
+    box-shadow: 0 2px 12px rgba(0,0,0,.06);
+    border: 1px solid #edf0f5;
+    padding: 20px 24px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    margin-top: 20px;
+  }
+  .submit-info { font-size: .82rem; color: #8a8fa8; }
+  .submit-info strong { color: var(--cp-800); }
+  .submit-actions { display: flex; gap: 10px; flex-shrink: 0; }
+
+  /* ── LIVE PREVIEW (sidebar droite) ──────────── */
+  .form-layout { display: grid; grid-template-columns: 1fr 240px; gap: 20px; align-items: start; }
+  .preview-panel {
+    position: sticky;
+    top: calc(var(--topbar-h) + 20px);
+    background: #fff;
+    border-radius: 14px;
+    box-shadow: 0 2px 12px rgba(0,0,0,.06);
+    border: 1px solid #edf0f5;
+    overflow: hidden;
+  }
+  .preview-header {
+    background: linear-gradient(135deg, var(--cp-800), var(--cp-900));
+    color: #fff;
+    padding: 16px 18px;
+    font-size: .85rem;
+    font-weight: 700;
+  }
+  .preview-header p { font-size:.72rem; opacity:.7; margin-top:3px; font-weight:400; }
+  .preview-body { padding: 16px 18px; }
+  .preview-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 7px 0;
+    border-bottom: 1px solid #f0f2f5;
+    font-size: .8rem;
+  }
+  .preview-row:last-child { border-bottom: none; }
+  .preview-key  { color: #8a8fa8; }
+  .preview-val  { font-weight: 600; color: #1a1a2e; }
+  .preview-score-box {
+    background: var(--cp-100);
+    border-radius: 10px;
+    padding: 16px;
+    text-align: center;
+    margin-top: 12px;
+  }
+  .preview-score-label { font-size: .72rem; color: #8a8fa8; margin-bottom: 4px; }
+  .preview-score-val   { font-size: 2rem; font-weight: 800; color: var(--cp-800); line-height: 1; }
+  .preview-score-sub   { font-size: .72rem; color: #aab0bc; }
+  .preview-tip {
+    font-size: .75rem; color: #555;
+    background: #f8f9fa;
+    border-radius: 8px;
+    padding: 10px 12px;
+    margin-top: 12px;
+    line-height: 1.5;
+  }
+  .preview-tip i { color: var(--cp-700); }
+
+  /* ── UPLOAD FACTURE ──────────────────────────── */
+  .upload-zone {
+    border: 2px dashed #d1d5db;
+    border-radius: 12px;
+    padding: 22px 20px;
+    text-align: center;
+    background: #fafbfc;
+    cursor: pointer;
+    transition: border-color .2s, background .2s;
+    position: relative;
+  }
+  .upload-zone:hover, .upload-zone.drag-over {
+    border-color: var(--cp-500);
+    background: var(--cp-50, #f4fdf7);
+  }
+  .upload-zone input[type=file] {
+    position: absolute; inset: 0;
+    opacity: 0; cursor: pointer;
+    width: 100%; height: 100%;
+  }
+  .upload-icon-big {
+    width: 46px; height: 46px;
+    border-radius: 12px;
+    background: #fef3c7;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 1.1rem; color: #d97706;
+    margin: 0 auto 10px;
+  }
+  .upload-title { font-size: .88rem; font-weight: 700; color: #1a1a2e; }
+  .upload-sub   { font-size: .74rem; color: #aab0bc; margin-top: 3px; }
+  .upload-types { display: flex; align-items: center; justify-content: center; gap: 6px; margin-top: 10px; }
+  .upload-tag   { background: #fff; border: 1px solid #e2e6ea; border-radius: 6px; padding: 2px 8px; font-size: .68rem; color: #666; font-weight: 600; }
+  .beta-badge   {
+    display: inline-flex; align-items: center; gap: 4px;
+    background: linear-gradient(90deg,#7c3aed,#2563eb);
+    color: #fff; font-size: .62rem; font-weight: 800;
+    padding: 2px 7px; border-radius: 20px;
+    letter-spacing: .05em; text-transform: uppercase;
+    vertical-align: middle; margin-left: 7px;
+  }
+  .upload-preview {
+    display: none; align-items: center; gap: 10px;
+    padding: 10px 14px;
+    background: #fff; border: 1px solid var(--cp-300);
+    border-radius: 10px; margin-top: 10px; text-align: left;
+  }
+  .upload-preview.visible { display: flex; }
+  .upload-preview-icon {
+    width: 34px; height: 34px; background: var(--cp-100);
+    border-radius: 8px; display: flex; align-items: center;
+    justify-content: center; color: var(--cp-700); font-size: .88rem; flex-shrink: 0;
+  }
+  .upload-preview-name { font-size: .82rem; font-weight: 600; color: #1a1a2e; }
+  .upload-preview-sub  { font-size: .7rem; color: #aab0bc; }
+  .autofill-banner {
+    display: none; background: linear-gradient(90deg,#f0fdf4,#ecfdf5);
+    border: 1.5px solid #86efac; border-radius: 10px;
+    padding: 10px 14px; margin-top: 10px;
+    font-size: .78rem; color: #15803d;
+    gap: 8px; align-items: flex-start;
+  }
+  .autofill-banner.visible { display: flex; }
+  .autofill-row  { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 7px; }
+  .autofill-chip {
+    background: #dcfce7; border: 1px solid #86efac;
+    border-radius: 20px; padding: 2px 10px;
+    font-size: .7rem; font-weight: 700; color: #166534;
+    display: flex; align-items: center; gap: 4px;
+  }
+
+  /* ── DIDACTICIEL MODAL ───────────────────────── */
+  .tuto-overlay {
+    position: fixed; inset: 0;
+    background: rgba(0,0,0,.5);
+    z-index: 9000;
+    display: flex; align-items: center; justify-content: center;
+    padding: 20px;
+    animation: fadeIn .2s ease;
+  }
+  .tuto-overlay.hiding { animation: fadeOut .2s ease forwards; }
+  @keyframes fadeOut { to { opacity:0; } }
+
+  .tuto-box {
+    background: #fff;
+    border-radius: 20px;
+    width: 100%; max-width: 460px;
+    overflow: hidden;
+    box-shadow: 0 28px 70px rgba(0,0,0,.22);
+    animation: modalIn .3s cubic-bezier(.34,1.56,.64,1);
+  }
+  @keyframes modalIn {
+    from { opacity:0; transform: scale(.9) translateY(16px); }
+    to   { opacity:1; transform: scale(1) translateY(0); }
+  }
+
+  .tuto-visual {
+    background: linear-gradient(135deg, var(--cp-900) 0%, var(--cp-800) 55%, var(--cp-700) 100%);
+    padding: 32px 32px 24px;
+    position: relative;
+    overflow: hidden;
+    text-align: center;
+  }
+  .tuto-visual::before {
+    content:''; position:absolute; top:-40px; right:-40px;
+    width:160px; height:160px; border-radius:50%;
+    background:rgba(255,255,255,.07); pointer-events:none;
+  }
+  .tuto-visual::after {
+    content:''; position:absolute; bottom:-30px; left:20px;
+    width:100px; height:100px; border-radius:50%;
+    background:rgba(255,255,255,.04); pointer-events:none;
+  }
+  .tuto-step-icon {
+    width: 68px; height: 68px;
+    background: rgba(255,255,255,.18);
+    border: 2px solid rgba(255,255,255,.25);
+    border-radius: 20px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 1.7rem; color: #fff;
+    margin: 0 auto 16px;
+    position: relative; z-index: 1;
+  }
+  .tuto-eyebrow {
+    font-size: .7rem; font-weight: 700; color: rgba(255,255,255,.6);
+    text-transform: uppercase; letter-spacing: .1em;
+    margin-bottom: 6px; position: relative; z-index: 1;
+  }
+  .tuto-visual-title {
+    font-size: 1.15rem; font-weight: 800; color: #fff;
+    position: relative; z-index: 1;
+  }
+  .tuto-new-badge {
+    display: inline-flex; align-items: center; gap: 5px;
+    background: rgba(255,255,255,.2);
+    border: 1px solid rgba(255,255,255,.3);
+    color: #fff; font-size: .68rem; font-weight: 700;
+    padding: 3px 10px; border-radius: 20px;
+    margin-bottom: 10px; position: relative; z-index: 1;
+    text-transform: uppercase; letter-spacing: .06em;
+  }
+
+  .tuto-body { padding: 24px 28px 20px; }
+  .tuto-body h3 { font-size: 1.05rem; font-weight: 800; color: #1a1a2e; margin-bottom: 8px; }
+  .tuto-body p  { font-size: .86rem; color: #555; line-height: 1.6; }
+
+  .tuto-steps-visual {
+    display: flex; flex-direction: column; gap: 10px; margin-top: 16px;
+  }
+  .tuto-step-row {
+    display: flex; align-items: center; gap: 12px;
+    background: #f8f9fa; border-radius: 10px; padding: 10px 14px;
+  }
+  .tuto-step-num {
+    width: 28px; height: 28px; border-radius: 8px;
+    background: var(--cp-700); color: #fff;
+    display: flex; align-items: center; justify-content: center;
+    font-size: .78rem; font-weight: 800; flex-shrink: 0;
+  }
+  .tuto-step-text { font-size: .82rem; color: #333; font-weight: 500; }
+  .tuto-step-text span { color: #aab0bc; font-weight: 400; display: block; font-size: .74rem; }
+
+  /* Dots de progression */
+  .tuto-dots {
+    display: flex; justify-content: center; gap: 6px; margin: 16px 0 4px;
+  }
+  .tuto-dot {
+    width: 7px; height: 7px; border-radius: 50%;
+    background: #e2e6ea; transition: all .25s;
+  }
+  .tuto-dot.active { background: var(--cp-700); width: 20px; border-radius: 4px; }
+
+  .tuto-footer {
+    padding: 0 28px 24px;
+    display: flex; align-items: center; justify-content: space-between; gap: 10px;
+  }
+  .tuto-skip { font-size: .8rem; color: #aab0bc; cursor: pointer; background: none; border: none; font-family: 'Inter', sans-serif; }
+  .tuto-skip:hover { color: #666; }
+  .tuto-actions { display: flex; gap: 8px; }
+
+  /* Step slides */
+  .tuto-slide { display: none; }
+  .tuto-slide.active { display: block; }
+
+  @media (max-width: 900px) {
+    .form-layout { grid-template-columns: 1fr; }
+    .preview-panel { display: none; }
+    .grid-2, .grid-3 { grid-template-columns: 1fr; }
+  }
+</style>
+{% endblock %}
+
+{% block content %}
+
+<!-- ── DIDACTICIEL — Import de factures ──────────────────── -->
+<div class="tuto-overlay" id="tutoOverlay">
+  <div class="tuto-box">
+
+    <!-- STEP 1 -->
+    <div class="tuto-slide active" id="tutoSlide1">
+      <div class="tuto-visual">
+        <div class="tuto-new-badge"><i class="fa-solid fa-sparkles"></i> Nouvelle fonctionnalité</div>
+        <div class="tuto-step-icon"><i class="fa-solid fa-file-invoice"></i></div>
+        <div class="tuto-eyebrow">Import intelligent</div>
+        <div class="tuto-visual-title">Importez vos factures d'énergie</div>
+      </div>
+      <div class="tuto-body">
+        <h3>Gagnez du temps sur votre analyse</h3>
+        <p>CertPath peut lire vos factures EDF, Engie ou TotalEnergies et pré-remplir automatiquement les champs énergie de votre analyse.</p>
+        <div class="tuto-steps-visual">
+          <div class="tuto-step-row">
+            <div class="tuto-step-num">1</div>
+            <div class="tuto-step-text">Déposez votre facture
+              <span>PDF, JPG ou PNG acceptés</span>
+            </div>
+          </div>
+          <div class="tuto-step-row">
+            <div class="tuto-step-num">2</div>
+            <div class="tuto-step-text">Les champs se remplissent seuls
+              <span>kWh/mois, type de chauffage, fournisseur</span>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="tuto-dots">
+        <div class="tuto-dot active"></div>
+        <div class="tuto-dot"></div>
+      </div>
+      <div class="tuto-footer">
+        <button class="tuto-skip" onclick="closeTuto()">Passer</button>
+        <div class="tuto-actions">
+          <button class="btn-cp" onclick="tutoNext()">
+            Suivant <i class="fa-solid fa-arrow-right" style="font-size:.8rem;"></i>
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- STEP 2 -->
+    <div class="tuto-slide" id="tutoSlide2">
+      <div class="tuto-visual">
+        <div class="tuto-step-icon"><i class="fa-solid fa-wand-magic-sparkles"></i></div>
+        <div class="tuto-eyebrow">Confidentialité</div>
+        <div class="tuto-visual-title">Vos fichiers restent chez vous</div>
+      </div>
+      <div class="tuto-body">
+        <h3>100 % local, aucun envoi serveur</h3>
+        <p>L'analyse de votre facture s'effectue directement dans votre navigateur. Aucun fichier n'est transmis à CertPath ou à un tiers.</p>
+        <div class="tuto-steps-visual">
+          <div class="tuto-step-row">
+            <div class="tuto-step-num" style="background:#0f766e;"><i class="fa-solid fa-lock" style="font-size:.7rem;"></i></div>
+            <div class="tuto-step-text">Traitement 100 % local
+              <span>Votre navigateur lit la facture, pas nos serveurs</span>
+            </div>
+          </div>
+          <div class="tuto-step-row">
+            <div class="tuto-step-num" style="background:#7c3aed;"><i class="fa-solid fa-flask" style="font-size:.7rem;"></i></div>
+            <div class="tuto-step-text">Fonctionnalité en Bêta
+              <span>Résultats indicatifs — vérifiez les valeurs pré-remplies</span>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="tuto-dots">
+        <div class="tuto-dot"></div>
+        <div class="tuto-dot active"></div>
+      </div>
+      <div class="tuto-footer">
+        <button class="tuto-skip" onclick="tutoPrev()"><i class="fa-solid fa-arrow-left" style="font-size:.75rem;margin-right:4px;"></i> Retour</button>
+        <div class="tuto-actions">
+          <button class="btn-cp" onclick="closeTuto()">
+            <i class="fa-solid fa-check"></i> Compris, on y va !
+          </button>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<div class="page-hero">
+  <div class="hero-left">
+    <div class="hero-eyebrow"><i class="fa-solid fa-magnifying-glass-chart" style="margin-right:5px;"></i>Analyse environnementale</div>
+    <div class="hero-title">Nouvelle analyse</div>
+    <div class="hero-sub">Renseignez les données de votre PME pour obtenir votre score de maturité.</div>
+  </div>
+  <div class="hero-right">
+    <a href="{{ url_for('profil') }}" class="hero-btn hero-btn-outline">
+      <i class="fa-solid fa-building"></i> Profil entreprise
+    </a>
+  </div>
+</div>
+
+<!-- Stepper -->
+<div class="stepper">
+  <div class="step-item done" id="step1">
+    <div class="step-num"><i class="fa-solid fa-building" style="font-size:.72rem;"></i></div>
+    <span class="step-label">Identité</span>
+  </div>
+  <div class="step-item" id="step2">
+    <div class="step-num">2</div>
+    <span class="step-label">Énergie</span>
+  </div>
+  <div class="step-item" id="step3">
+    <div class="step-num">3</div>
+    <span class="step-label">Mobilité</span>
+  </div>
+  <div class="step-item" id="step4">
+    <div class="step-num">4</div>
+    <span class="step-label">Déchets</span>
+  </div>
+</div>
+
+<form method="POST" action="{{ url_for('analyser') }}" id="analyseForm">
+<div class="form-layout">
+
+  <!-- Colonne principale -->
+  <div>
+
+    <!-- SECTION 1 — IDENTITÉ -->
+    <div class="form-section" id="section-identite">
+      <div class="form-section-header">
+        <div class="section-icon green"><i class="fa-solid fa-building"></i></div>
+        <div>
+          <div class="section-title">Identité de l'entreprise</div>
+          <div class="section-sub">Secteur, localisation et taille</div>
+        </div>
+        <span class="section-badge">5 champs</span>
+      </div>
+      <div class="form-section-body">
+        <div class="grid-2">
+          <div class="field-wrap">
+            <label class="cp-label" for="secteur">Secteur d'activité</label>
+            <select class="cp-select" name="secteur_activite" id="secteur" required>
+              <option value="">Sélectionner…</option>
+              <option value="commerce">Commerce / Retail</option>
+              <option value="industrie">Industrie / Fabrication</option>
+              <option value="services">Services professionnels</option>
+              <option value="restauration">Restauration / Hôtellerie</option>
+              <option value="construction">Construction / BTP</option>
+              <option value="transport">Transport / Logistique</option>
+              <option value="sante">Santé / Médical</option>
+              <option value="education">Éducation / Formation</option>
+            </select>
+          </div>
+          <div class="field-wrap">
+            <label class="cp-label" for="province">Province / Région <span>détermine le facteur d'émission électrique</span></label>
+            <select class="cp-select" name="province" id="province" required>
+              <option value="">Sélectionner…</option>
+              <optgroup label="France">
+                <option value="FR" selected>France (0,0520 kgCO₂/kWh)</option>
+              </optgroup>
+              <optgroup label="Canada">
+                <option value="QC">Québec (0,0013)</option>
+                <option value="MB">Manitoba (0,0028)</option>
+                <option value="BC">Colombie-Britannique (0,0110)</option>
+                <option value="ON">Ontario (0,0590)</option>
+                <option value="NB">Nouveau-Brunswick (0,2320)</option>
+                <option value="AB">Alberta (0,6836)</option>
+                <option value="NS">Nouvelle-Écosse (0,7540)</option>
+                <option value="SK">Saskatchewan (0,7540)</option>
+              </optgroup>
+            </select>
+            <p class="cp-hint"><i class="fa-solid fa-circle-info"></i> Facteur électrique France : ADEME Base Carbone V23.6 (réseau moyen).</p>
+          </div>
+          <div class="field-wrap">
+            <label class="cp-label" for="nb_employes">Nombre d'employés</label>
+            <input class="cp-input" type="number" name="nb_employes" id="nb_employes" min="1" max="500" placeholder="ex. 25" required>
+          </div>
+          <div class="field-wrap">
+            <label class="cp-label" for="surface_m2">Surface des locaux <span>(m²)</span></label>
+            <input class="cp-input" type="number" name="surface_m2" id="surface_m2" min="20" max="5000" placeholder="ex. 300" required>
+          </div>
+          <div class="field-wrap col-full">
+            <label class="cp-label" for="certification_visee">Certification visée</label>
+            <select class="cp-select" name="certification_visee" id="certification_visee" required>
+              <option value="Score_seul">Score seul — sans démarche de certification</option>
+              <option value="ISO_14001">ISO 14001 — Système de management environnemental</option>
+              <option value="B_Corp">B Corp — Entreprise à impact positif</option>
+              <option value="Label_Bas_Carbone">Label Bas-Carbone — Crédits carbone ADEME (France)</option>
+            </select>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- SECTION 1b — IMPORT FACTURE -->
+    <div class="form-section" id="section-facture">
+      <div class="form-section-header">
+        <div class="section-icon orange"><i class="fa-solid fa-file-invoice"></i></div>
+        <div>
+          <div class="section-title">
+            Import de facture
+            <span class="beta-badge"><i class="fa-solid fa-flask" style="font-size:.58rem;"></i> Bêta</span>
+          </div>
+          <div class="section-sub">Pré-remplissage automatique depuis votre facture d'énergie</div>
+        </div>
+      </div>
+      <div class="form-section-body">
+        <div class="upload-zone" id="uploadZone">
+          <input type="file" id="factureInput" accept=".pdf,.jpg,.jpeg,.png">
+          <div class="upload-icon-big"><i class="fa-solid fa-file-arrow-up"></i></div>
+          <div class="upload-title">Glissez votre facture ici</div>
+          <div class="upload-sub">EDF, Engie, TotalEnergies… la section Énergie se remplira automatiquement</div>
+          <div class="upload-types">
+            <span class="upload-tag">PDF</span>
+            <span class="upload-tag">JPG</span>
+            <span class="upload-tag">PNG</span>
+          </div>
+        </div>
+
+        <div class="upload-preview" id="uploadPreview">
+          <div class="upload-preview-icon"><i class="fa-solid fa-file-pdf"></i></div>
+          <div style="flex:1;min-width:0;">
+            <div class="upload-preview-name" id="uploadFileName"></div>
+            <div class="upload-preview-sub" id="uploadStatus">Lecture en cours…</div>
+          </div>
+          <i class="fa-solid fa-circle-notch fa-spin" id="uploadSpinner" style="color:var(--cp-600);flex-shrink:0;"></i>
+        </div>
+
+        <div class="autofill-banner" id="autofillBanner">
+          <i class="fa-solid fa-wand-magic-sparkles" style="font-size:.88rem;flex-shrink:0;margin-top:1px;"></i>
+          <div>
+            <strong>Champs pré-remplis</strong> depuis la facture détectée.
+            <div class="autofill-row">
+              <span class="autofill-chip"><i class="fa-solid fa-check"></i> kWh : 3 200 / mois</span>
+              <span class="autofill-chip"><i class="fa-solid fa-check"></i> Chauffage : Gaz naturel</span>
+              <span class="autofill-chip"><i class="fa-solid fa-check"></i> Fournisseur : EDF</span>
+            </div>
+          </div>
+        </div>
+
+        <p class="cp-hint" style="margin-top:10px;">
+          <i class="fa-solid fa-lock"></i>
+          Fichier analysé localement dans votre navigateur, aucun envoi serveur.
+        </p>
+      </div>
+    </div>
+
+    <!-- SECTION 2 — ÉNERGIE -->
+    <div class="form-section" id="section-energie">
+      <div class="form-section-header">
+        <div class="section-icon blue"><i class="fa-solid fa-bolt"></i></div>
+        <div>
+          <div class="section-title">Énergie</div>
+          <div class="section-sub">Consommation électrique et chauffage</div>
+        </div>
+        <span class="section-badge">3 champs</span>
+      </div>
+      <div class="form-section-body">
+        <div class="grid-2">
+          <div class="field-wrap">
+            <label class="cp-label" for="conso_kwh">Consommation électrique <span>(kWh/mois)</span></label>
+            <input class="cp-input" type="number" name="conso_kwh_mois" id="conso_kwh" min="100" max="100000" placeholder="ex. 3 000" required>
+            <p class="cp-hint"><i class="fa-solid fa-receipt"></i> Repérez le total kWh sur votre dernière facture.</p>
+          </div>
+          <div class="field-wrap">
+            <label class="cp-label" for="chauffage">Système de chauffage</label>
+            <select class="cp-select" name="chauffage" id="chauffage" required>
+              <option value="">Sélectionner…</option>
+              <option value="electricite">Électricité</option>
+              <option value="pompe_chaleur">Pompe à chaleur</option>
+              <option value="gaz_naturel">Gaz naturel</option>
+              <option value="mazout">Mazout / Fioul</option>
+              <option value="bois">Bois / Biomasse</option>
+            </select>
+            <p class="cp-hint"><i class="fa-solid fa-leaf"></i> La pompe à chaleur = zéro émission directe.</p>
+          </div>
+        </div>
+
+        <label class="toggle-wrap" for="solaire">
+          <input type="checkbox" name="panneaux_solaires" id="solaire">
+          <div class="toggle-track"></div>
+          <div>
+            <div class="toggle-label"><i class="fa-solid fa-solar-panel" style="color:var(--cp-700);margin-right:6px;"></i>Panneaux solaires installés</div>
+            <div class="toggle-sub">Réduit l'empreinte électrique de ~28 % dans le modèle</div>
+          </div>
+        </label>
+      </div>
+    </div>
+
+    <!-- SECTION 3 — MOBILITÉ -->
+    <div class="form-section" id="section-mobilite">
+      <div class="form-section-header">
+        <div class="section-icon orange"><i class="fa-solid fa-car"></i></div>
+        <div>
+          <div class="section-title">Mobilité &amp; Déplacements</div>
+          <div class="section-sub">Déplacements professionnels et télétravail</div>
+        </div>
+        <span class="section-badge">3 champs</span>
+      </div>
+      <div class="form-section-body">
+        <div class="grid-3">
+          <div class="field-wrap">
+            <label class="cp-label" for="km_mois">Km professionnels <span>/mois</span></label>
+            <input class="cp-input" type="number" name="km_deplacements_mois" id="km_mois" min="0" max="50000" placeholder="ex. 2 000" required>
+            <p class="cp-hint"><i class="fa-solid fa-route"></i> Trajets domicile-travail + missions.</p>
+          </div>
+          <div class="field-wrap">
+            <label class="cp-label" for="avion_pct">Part en avion <span>(%)</span></label>
+            <input class="cp-input" type="number" name="part_avion_pct" id="avion_pct" min="0" max="100" placeholder="ex. 10" required>
+            <p class="cp-hint"><i class="fa-solid fa-plane"></i> % des km totaux effectués en avion.</p>
+          </div>
+          <div class="field-wrap">
+            <label class="cp-label" for="teletravail_pct">Télétravail <span>(%)</span></label>
+            <input class="cp-input" type="number" name="teletravail_pct" id="teletravail_pct" min="0" max="100" placeholder="ex. 30" required>
+            <p class="cp-hint"><i class="fa-solid fa-house-laptop"></i> % moyen d'employés en remote.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- SECTION 4 — DÉCHETS -->
+    <div class="form-section" id="section-dechets">
+      <div class="form-section-header">
+        <div class="section-icon teal"><i class="fa-solid fa-recycle"></i></div>
+        <div>
+          <div class="section-title">Déchets &amp; Achats responsables</div>
+          <div class="section-sub">Gestion des déchets et approvisionnement local</div>
+        </div>
+        <span class="section-badge">3 champs</span>
+      </div>
+      <div class="form-section-body">
+        <div class="grid-3">
+          <div class="field-wrap">
+            <label class="cp-label" for="dechets_kg">Déchets produits <span>(kg/mois)</span></label>
+            <input class="cp-input" type="number" name="dechets_kg_mois" id="dechets_kg" min="0" max="5000" placeholder="ex. 150" required>
+          </div>
+          <div class="field-wrap">
+            <label class="cp-label" for="recyclage_pct">Taux de recyclage <span>(%)</span></label>
+            <input class="cp-input" type="number" name="recyclage_pct" id="recyclage_pct" min="0" max="100" placeholder="ex. 40" required>
+            <p class="cp-hint"><i class="fa-solid fa-arrow-up"></i> Objectif : dépasser 60 %.</p>
+          </div>
+          <div class="field-wrap">
+            <label class="cp-label" for="achats_pct">Achats locaux <span>(% budget)</span></label>
+            <input class="cp-input" type="number" name="achats_locaux_pct" id="achats_pct" min="0" max="100" placeholder="ex. 25" required>
+            <p class="cp-hint"><i class="fa-solid fa-map-pin"></i> Fournisseurs à moins de 150 km.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- SUBMIT BAR -->
+    <div class="submit-bar">
+      <div class="submit-info">
+        <i class="fa-solid fa-shield-halved" style="color:var(--cp-700);"></i>
+        Analyse basée sur <strong>27 000 profils</strong> PME · Facteurs <strong>ADEME Base Carbone V23.6</strong>
+      </div>
+      <div class="submit-actions">
+        <button class="btn-cp-outline" type="reset" onclick="resetPreview()">
+          <i class="fa-solid fa-rotate-left"></i> Réinitialiser
+        </button>
+        <button class="btn-cp" type="submit" id="submitBtn">
+          <i class="fa-solid fa-magnifying-glass-chart"></i>
+          Lancer l'analyse
+        </button>
+      </div>
+    </div>
+
+  </div><!-- /colonne principale -->
+
+  <!-- PANNEAU PREVIEW -->
+  <div class="preview-panel">
+    <div class="preview-header">
+      <div>Aperçu en direct</div>
+      <p>Se met à jour au fil de la saisie</p>
+    </div>
+    <div class="preview-body">
+      <div class="preview-row"><span class="preview-key">Secteur</span><span class="preview-val" id="pv-secteur"></span></div>
+      <div class="preview-row"><span class="preview-key">Province</span><span class="preview-val" id="pv-province"></span></div>
+      <div class="preview-row"><span class="preview-key">Employés</span><span class="preview-val" id="pv-employes"></span></div>
+      <div class="preview-row"><span class="preview-key">Surface</span><span class="preview-val" id="pv-surface"></span></div>
+      <div class="preview-row"><span class="preview-key">Énergie</span><span class="preview-val" id="pv-kwh"></span></div>
+      <div class="preview-row"><span class="preview-key">Chauffage</span><span class="preview-val" id="pv-chauf"></span></div>
+      <div class="preview-row"><span class="preview-key">Solaire</span><span class="preview-val" id="pv-solaire">Non</span></div>
+      <div class="preview-row"><span class="preview-key">Km/mois</span><span class="preview-val" id="pv-km"></span></div>
+      <div class="preview-row"><span class="preview-key">Télétravail</span><span class="preview-val" id="pv-tele"></span></div>
+      <div class="preview-row"><span class="preview-key">Recyclage</span><span class="preview-val" id="pv-rec"></span></div>
+
+      <div class="preview-score-box">
+        <div class="preview-score-label">Champs renseignés</div>
+        <div class="preview-score-val" id="pv-count">0</div>
+        <div class="preview-score-sub">/ 14 champs</div>
+      </div>
+
+      <div class="preview-tip" id="pv-tip">
+        <i class="fa-solid fa-lightbulb"></i>
+        Commencez par renseigner votre secteur et votre province pour personnaliser l'analyse.
+      </div>
+    </div>
+  </div>
+
+</div><!-- /form-layout -->
+</form>
+
+{% endblock %}
+
+{% block scripts %}
+<script>
+// ── Stepper update ─────────────────────────────────────────────────────
+const sections = ['section-identite','section-energie','section-mobilite','section-dechets'];
+const steps = [1,2,3,4];
+
+function updateStepper() {
+  sections.forEach((id, i) => {
+    const sec = document.getElementById(id);
+    const inputs = sec.querySelectorAll('input[required], select[required]');
+    const filled = [...inputs].every(el => el.value.trim() !== '');
+    const stepEl = document.getElementById(`step${i+1}`);
+    stepEl.className = 'step-item' + (filled ? ' done' : (i === 0 ? ' active' : ''));
+  });
+}
+
+// ── Preview update ─────────────────────────────────────────────────────
+const SECTEUR_LABELS = {
+  commerce:'Commerce', industrie:'Industrie', services:'Services',
+  restauration:'Restauration', construction:'Construction',
+  transport:'Transport', sante:'Santé', education:'Éducation'
+};
+const CHAUF_LABELS = {
+  electricite:'Électricité', pompe_chaleur:'Pompe à chaleur',
+  gaz_naturel:'Gaz naturel', mazout:'Mazout', bois:'Bois'
+};
+
+const TIPS = [
+  'Renseignez votre secteur et province pour commencer.',
+  'Le Québec a l\'électricité la plus propre du Canada.',
+  'La pompe à chaleur élimine 100 % des émissions de chauffage.',
+  'Augmenter le télétravail est souvent l\'action la plus impactante.',
+  'Un taux de recyclage > 60 % améliore significativement le score.',
+  'Les achats locaux réduisent l\'empreinte transport de la chaîne d\'approvisionnement.',
+  'Les panneaux solaires ajoutent environ +5 pts au score moyen.',
+];
+let tipIdx = 0;
+
+function updatePreview() {
+  const g = id => document.getElementById(id);
+  const v = id => { const el = g(id); return el ? el.value.trim() : ''; };
+
+  g('pv-secteur').textContent  = SECTEUR_LABELS[v('secteur')] || '';
+  g('pv-province').textContent = v('province') || '';
+  g('pv-employes').textContent = v('nb_employes') ? v('nb_employes') + ' pers.' : '';
+  g('pv-surface').textContent  = v('surface_m2')  ? v('surface_m2') + ' m²' : '';
+  g('pv-kwh').textContent      = v('conso_kwh')   ? Number(v('conso_kwh')).toLocaleString('fr') + ' kWh' : '';
+  g('pv-chauf').textContent    = CHAUF_LABELS[v('chauffage')] || '';
+  g('pv-solaire').textContent  = g('solaire').checked ? 'Oui' : 'Non';
+  g('pv-km').textContent       = v('km_mois')     ? Number(v('km_mois')).toLocaleString('fr') + ' km' : '';
+  g('pv-tele').textContent     = v('teletravail_pct')  ? v('teletravail_pct') + ' %' : '';
+  g('pv-rec').textContent      = v('recyclage_pct')    ? v('recyclage_pct') + ' %' : '';
+
+  // Compteur champs remplis
+  const allInputs = document.querySelectorAll('#analyseForm input[required], #analyseForm select[required]');
+  const count = [...allInputs].filter(el => el.value.trim() !== '').length;
+  g('pv-count').textContent = count;
+
+  updateStepper();
+}
+
+function resetPreview() {
+  setTimeout(updatePreview, 50);
+}
+
+// Listener sur tous les champs
+document.querySelectorAll('#analyseForm input, #analyseForm select').forEach(el => {
+  el.addEventListener('input', updatePreview);
+  el.addEventListener('change', updatePreview);
+});
+
+// Rotation des tips
+setInterval(() => {
+  tipIdx = (tipIdx + 1) % TIPS.length;
+  const tip = document.getElementById('pv-tip');
+  tip.style.opacity = '0';
+  setTimeout(() => { tip.innerHTML = `<i class="fa-solid fa-lightbulb"></i> ${TIPS[tipIdx]}`; tip.style.opacity = '1'; }, 200);
+}, 5000);
+document.getElementById('pv-tip').style.transition = 'opacity .2s';
+
+// Submit loading state
+document.getElementById('analyseForm').addEventListener('submit', () => {
+  const btn = document.getElementById('submitBtn');
+  btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Analyse en cours…';
+  btn.disabled = true;
+});
+
+updatePreview();
+
+// ── Didacticiel ────────────────────────────────────────────────────────
+(function() {
+  const TUTO_KEY = 'certpath_tuto_facture_seen';
+  const overlay = document.getElementById('tutoOverlay');
+  if (!overlay) return;
+
+  let currentStep = 1;
+
+  window.tutoNext = function() {
+    document.getElementById('tutoSlide1').classList.remove('active');
+    document.getElementById('tutoSlide2').classList.add('active');
+    currentStep = 2;
+  };
+  window.tutoPrev = function() {
+    document.getElementById('tutoSlide2').classList.remove('active');
+    document.getElementById('tutoSlide1').classList.add('active');
+    currentStep = 1;
+  };
+  window.closeTuto = function() {
+    overlay.classList.add('hiding');
+    setTimeout(() => overlay.remove(), 220);
+  };
+
+  // Fermer en cliquant sur le fond
+  overlay.addEventListener('click', e => { if (e.target === overlay) closeTuto(); });
+  document.addEventListener('keydown', e => { if (e.key === 'Escape') closeTuto(); });
+})();
+
+// ── Upload facture — simulation UX ────────────────────────────────────
+(function() {
+  const zone    = document.getElementById('uploadZone');
+  const input   = document.getElementById('factureInput');
+  const preview = document.getElementById('uploadPreview');
+  const nameEl  = document.getElementById('uploadFileName');
+  const status  = document.getElementById('uploadStatus');
+  const spinner = document.getElementById('uploadSpinner');
+  const banner  = document.getElementById('autofillBanner');
+  if (!zone) return;
+
+  ['dragenter','dragover'].forEach(e => zone.addEventListener(e, ev => {
+    ev.preventDefault(); zone.classList.add('drag-over');
+  }));
+  ['dragleave','drop'].forEach(e => zone.addEventListener(e, ev => {
+    ev.preventDefault(); zone.classList.remove('drag-over');
+  }));
+  zone.addEventListener('drop', ev => {
+    if (ev.dataTransfer.files.length) handleFile(ev.dataTransfer.files[0]);
+  });
+  input.addEventListener('change', () => {
+    if (input.files.length) handleFile(input.files[0]);
+  });
+
+  function handleFile(file) {
+    nameEl.textContent = file.name;
+    status.textContent = 'Lecture en cours…';
+    if (spinner) spinner.style.display = '';
+    preview.classList.add('visible');
+    banner.classList.remove('visible');
+    setTimeout(() => { status.textContent = 'Extraction des données énergie…'; }, 700);
+    setTimeout(() => {
+      if (spinner) spinner.style.display = 'none';
+      status.textContent = 'Terminé';
+      banner.classList.add('visible');
+      // Simulate autofill of energy fields
+      const kwh = document.getElementById('conso_kwh');
+      const chauf = document.getElementById('chauffage');
+      if (kwh && !kwh.value)   { kwh.value = '3200'; kwh.dispatchEvent(new Event('input')); }
+      if (chauf && !chauf.value) { chauf.value = 'gaz_naturel'; chauf.dispatchEvent(new Event('change')); }
+    }, 2200);
+  }
+})();
+</script>
+{% endblock %}

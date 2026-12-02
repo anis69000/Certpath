@@ -1,0 +1,224 @@
+{% extends "base.html" %}
+{% block title %}À propos — CertPath{% endblock %}
+
+{% block head %}
+<style>
+  .about-grid { display:grid; grid-template-columns:1fr 1fr; gap:20px; }
+  .about-card { background:#fff; border-radius:14px; border:1px solid #edf0f5; box-shadow:0 1px 8px rgba(0,0,0,.05); overflow:hidden; }
+  .about-card-header { padding:14px 20px; border-bottom:1px solid #f0f2f5; font-weight:700; font-size:.88rem; color:#1a1a2e; display:flex; align-items:center; gap:8px; }
+  .about-card-header i { color:var(--cp-700); }
+  .about-card-body { padding:18px 20px; font-size:.85rem; color:#555; line-height:1.7; }
+  .about-card-body p { margin-bottom:10px; }
+  .about-card-body p:last-child { margin-bottom:0; }
+
+  .level-table { width:100%; border-collapse:collapse; font-size:.82rem; }
+  .level-table th { text-align:left; padding:7px 10px; font-size:.72rem; font-weight:700; color:#8a8fa8; text-transform:uppercase; letter-spacing:.06em; border-bottom:2px solid #f0f2f5; }
+  .level-table td { padding:9px 10px; border-bottom:1px solid #f8f9fa; vertical-align:top; }
+  .level-table tr:last-child td { border-bottom:none; }
+
+  .certif-block { display:flex; gap:12px; align-items:flex-start; padding:12px 0; border-bottom:1px solid #f8f9fa; }
+  .certif-block:last-child { border-bottom:none; padding-bottom:0; }
+  .certif-icon { width:36px; height:36px; border-radius:9px; display:flex; align-items:center; justify-content:center; flex-shrink:0; font-size:.85rem; }
+  .certif-icon.green { background:#dcfce7; color:#15803d; }
+  .certif-icon.blue  { background:#dbeafe; color:#1d4ed8; }
+  .certif-icon.teal  { background:#ccfbf1; color:#0f766e; }
+  .certif-title { font-weight:700; font-size:.86rem; color:#1a1a2e; margin-bottom:3px; }
+  .certif-desc  { font-size:.78rem; color:#666; line-height:1.6; }
+
+  .source-row { display:flex; align-items:center; gap:10px; padding:8px 0; border-bottom:1px solid #f8f9fa; font-size:.82rem; }
+  .source-row:last-child { border-bottom:none; }
+  .source-dot { width:8px; height:8px; border-radius:50%; flex-shrink:0; }
+  .source-name { font-weight:600; color:#1a1a2e; }
+  .source-desc { color:#888; font-size:.75rem; }
+
+  .tech-chip { display:inline-flex; align-items:center; gap:5px; background:#f0fdf4; color:#15803d; border:1px solid #bbf7d0; border-radius:6px; padding:4px 10px; font-size:.75rem; font-weight:700; margin:3px; }
+  .disclaimer-box { background:#fffbeb; border:1px solid #fde68a; border-radius:10px; padding:12px 16px; display:flex; gap:10px; font-size:.8rem; color:#92400e; margin-top:20px; }
+
+  @media(max-width:720px){ .about-grid { grid-template-columns:1fr; } }
+</style>
+{% endblock %}
+
+{% block content %}
+
+<div class="page-hero">
+  <div class="hero-left">
+    <div class="hero-eyebrow"><i class="fa-solid fa-circle-info" style="margin-right:5px;"></i>Documentation</div>
+    <div class="hero-title">À propos de CertPath</div>
+    <div class="hero-sub">Méthodologie, sources de données et modèle d'IA</div>
+  </div>
+  <div class="hero-right">
+    <a href="{{ url_for('formulaire') }}" class="hero-btn hero-btn-primary">
+      <i class="fa-solid fa-plus"></i> Nouvelle analyse
+    </a>
+  </div>
+</div>
+
+<!-- ROW 1 -->
+<div class="about-grid" style="margin-bottom:20px;">
+
+  <!-- Modèle -->
+  <div class="about-card">
+    <div class="about-card-header"><i class="fa-solid fa-brain"></i>Modèle d'IA</div>
+    <div class="about-card-body">
+      <p>CertPath utilise un <strong>XGBoost Regressor</strong> pour estimer le score de maturité environnementale (0–100) et un <strong>XGBoost Classifier</strong> pour déterminer le niveau parmi les 4 catégories définies.</p>
+      <p>Le modèle a été entraîné sur un jeu de données synthétique représentatif de PME françaises et canadiennes, construit à partir des référentiels ADEME, ISO 14001 et B Corp.</p>
+      <p><strong>20 variables d'entrée</strong> couvrant l'énergie, les émissions, la mobilité, les déchets, les achats et la certification visée.</p>
+      <div style="margin-top:10px;">
+        <span class="tech-chip"><i class="fa-solid fa-code"></i> Python 3.11</span>
+        <span class="tech-chip"><i class="fa-solid fa-code"></i> XGBoost 2.x</span>
+        <span class="tech-chip"><i class="fa-solid fa-code"></i> scikit-learn</span>
+        <span class="tech-chip"><i class="fa-solid fa-flask"></i> Flask 3.0</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Sources -->
+  <div class="about-card">
+    <div class="about-card-header"><i class="fa-solid fa-database"></i>Sources de données</div>
+    <div class="about-card-body">
+      <div class="source-row">
+        <div class="source-dot" style="background:#15803d;"></div>
+        <div>
+          <div class="source-name">ADEME Base Carbone V23.6</div>
+          <div class="source-desc">Facteurs d'émission officiels FR — électricité, gaz, mazout, déchets, transports</div>
+        </div>
+      </div>
+      <div class="source-row">
+        <div class="source-dot" style="background:#1d4ed8;"></div>
+        <div>
+          <div class="source-name">NIE Canada — Régie de l'énergie</div>
+          <div class="source-desc">Facteurs électricité par province (QC 0,0013 · AB 0,6836 · ON 0,059…)</div>
+        </div>
+      </div>
+      <div class="source-row">
+        <div class="source-dot" style="background:#7c3aed;"></div>
+        <div>
+          <div class="source-name">ISO 14001:2015 &amp; B Lab BIA v6</div>
+          <div class="source-desc">Critères de readiness et pondération des dimensions environnementales</div>
+        </div>
+      </div>
+      <div class="source-row">
+        <div class="source-dot" style="background:#ea580c;"></div>
+        <div>
+          <div class="source-name">Label Bas-Carbone ADEME</div>
+          <div class="source-desc">Méthodes agrées et seuils de réduction pour les PME françaises</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<!-- ROW 2 -->
+<div class="about-grid" style="margin-bottom:20px;">
+
+  <!-- 4 niveaux -->
+  <div class="about-card">
+    <div class="about-card-header"><i class="fa-solid fa-chart-bar"></i>Les 4 niveaux de maturité</div>
+    <div class="about-card-body" style="padding:0;">
+      <table class="level-table">
+        <thead>
+          <tr>
+            <th style="padding-left:20px;">Niveau</th>
+            <th>Score</th>
+            <th>Description</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td style="padding-left:20px;">
+              <span class="cp-badge cp-badge-red">Initiale</span>
+            </td>
+            <td style="font-weight:700;color:#ef4444;">&lt; 35</td>
+            <td style="color:#666;">Aucune démarche formalisée. Les émissions ne sont pas mesurées.</td>
+          </tr>
+          <tr>
+            <td style="padding-left:20px;">
+              <span class="cp-badge cp-badge-orange">En développement</span>
+            </td>
+            <td style="font-weight:700;color:#f59e0b;">35–54</td>
+            <td style="color:#666;">Des actions isolées existent mais sans suivi systématique.</td>
+          </tr>
+          <tr>
+            <td style="padding-left:20px;">
+              <span class="cp-badge cp-badge-blue">Intermédiaire</span>
+            </td>
+            <td style="font-weight:700;color:#3b82f6;">55–74</td>
+            <td style="color:#666;">Démarche structurée, indicateurs suivis, réductions mesurables.</td>
+          </tr>
+          <tr>
+            <td style="padding-left:20px; padding-bottom:14px;">
+              <span class="cp-badge cp-badge-green">Avancée</span>
+            </td>
+            <td style="font-weight:700;color:#22c55e;">≥ 75</td>
+            <td style="color:#666;">SME opérationnel, prêt pour certification formelle.</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- Certifications -->
+  <div class="about-card">
+    <div class="about-card-header"><i class="fa-solid fa-medal"></i>Certifications supportées</div>
+    <div class="about-card-body">
+      <div class="certif-block">
+        <div class="certif-icon green"><i class="fa-solid fa-leaf"></i></div>
+        <div>
+          <div class="certif-title">ISO 14001:2015</div>
+          <div class="certif-desc">Système de Management Environnemental (SME). Certification internationale reconnue. Audit par organisme accrédité COFRAC (AFNOR, Bureau Veritas…).</div>
+        </div>
+      </div>
+      <div class="certif-block">
+        <div class="certif-icon blue"><i class="fa-solid fa-award"></i></div>
+        <div>
+          <div class="certif-title">B Corp (B Lab)</div>
+          <div class="certif-desc">Score minimum 80/200 au B Impact Assessment sur 5 dimensions. Vérifié par B Lab — reconnu mondialement comme label de performance globale.</div>
+        </div>
+      </div>
+      <div class="certif-block">
+        <div class="certif-icon teal"><i class="fa-solid fa-seedling"></i></div>
+        <div>
+          <div class="certif-title">Label Bas-Carbone (ADEME)</div>
+          <div class="certif-desc">Label français récompensant des réductions d'émissions additionnelles et mesurables. Génère des crédits carbone validés par le Ministère de la Transition Écologique.</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<!-- ROW 3 — Facteurs émission -->
+<div class="about-card" style="margin-bottom:20px;">
+  <div class="about-card-header"><i class="fa-solid fa-bolt"></i>Facteurs d'émission électricité utilisés</div>
+  <div class="about-card-body">
+    <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:10px;">
+      {% set fe_data = [
+        ('France',          'FR',  '0,052',  '#15803d'),
+        ('Québec',          'QC',  '0,0013', '#1d4ed8'),
+        ('Manitoba',        'MB',  '0,0028', '#1d4ed8'),
+        ('Colombie-Brit.',  'BC',  '0,011',  '#1d4ed8'),
+        ('Ontario',         'ON',  '0,059',  '#7c3aed'),
+        ('Nouveau-Bruns.',  'NB',  '0,232',  '#ea580c'),
+        ('Alberta',         'AB',  '0,684',  '#dc2626'),
+        ('Nouvelle-Écosse', 'NS',  '0,754',  '#dc2626'),
+        ('Saskatchewan',    'SK',  '0,754',  '#dc2626'),
+      ] %}
+      {% for name, code, fe, color in fe_data %}
+      <div style="background:#f8f9fa;border-radius:8px;padding:10px 12px;border:1px solid #edf0f5;">
+        <div style="font-size:.7rem;color:#aab0bc;font-weight:700;text-transform:uppercase;letter-spacing:.06em;">{{ code }}</div>
+        <div style="font-weight:800;font-size:1rem;color:{{ color }};margin:2px 0;">{{ fe }}</div>
+        <div style="font-size:.68rem;color:#888;">kgCO₂e/kWh — {{ name }}</div>
+      </div>
+      {% endfor %}
+    </div>
+    <p style="margin-top:14px;font-size:.74rem;color:#aab0bc;">Sources : ADEME Base Carbone V23.6 (France) · Régie nationale de l'énergie du Canada (provinces)</p>
+  </div>
+</div>
+
+<div class="disclaimer-box">
+  <i class="fa-solid fa-triangle-exclamation" style="color:#d97706;flex-shrink:0;margin-top:1px;"></i>
+  <span><strong>Avis de non-responsabilité</strong> — CertPath est un outil d'orientation développé dans un cadre académique (HEC Montréal, MSc Transformation Numérique des Organisations). Les scores, niveaux de maturité et estimations d'émissions sont indicatifs et ne constituent pas une évaluation réglementaire. Ils ne remplacent pas un audit environnemental réalisé par un organisme accrédité.</span>
+</div>
+
+{% endblock %}

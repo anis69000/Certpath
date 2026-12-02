@@ -1,0 +1,211 @@
+{% extends "base.html" %}
+{% block title %}Comparaison — CertPath{% endblock %}
+
+{% block head %}
+<style>
+  .cmp-grid { display:grid; grid-template-columns:200px 1fr 1fr; gap:0; border-radius:14px; overflow:hidden; border:1px solid #edf0f5; background:#fff; box-shadow:0 1px 8px rgba(0,0,0,.05); margin-bottom:20px; }
+
+  .cmp-col-label { background:#f8f9fa; border-right:1px solid #edf0f5; }
+  .cmp-col-a     { border-right:1px solid #edf0f5; }
+  .cmp-col-b     { }
+
+  .cmp-head { padding:16px 18px; border-bottom:2px solid #edf0f5; font-weight:700; font-size:.86rem; min-height:60px; display:flex; align-items:center; }
+  .cmp-head-label { color:#8a8fa8; font-size:.78rem; font-weight:600; text-transform:uppercase; letter-spacing:.06em; }
+  .cmp-head-a { background:var(--cp-100); color:var(--cp-800); }
+  .cmp-head-b { background:#ede9fe; color:#5b21b6; }
+
+  .cmp-row { display:contents; }
+  .cmp-row > div { padding:10px 18px; border-bottom:1px solid #f4f5f7; font-size:.83rem; display:flex; align-items:center; }
+  .cmp-row:last-child > div { border-bottom:none; }
+
+  .cmp-row-key { color:#8a8fa8; font-weight:600; font-size:.76rem; text-transform:uppercase; letter-spacing:.05em; background:#fafafa; }
+  .cmp-row-val { color:#1a1a2e; font-weight:500; }
+
+  .cmp-better { color:#15803d; font-weight:700; }
+  .cmp-worse  { color:#dc2626; font-weight:700; }
+  .cmp-equal  { color:#6b7280; }
+
+  .diff-pill { font-size:.7rem; padding:1px 7px; border-radius:10px; font-weight:700; margin-left:6px; }
+  .diff-pill.up   { background:#dcfce7; color:#15803d; }
+  .diff-pill.down { background:#fee2e2; color:#dc2626; }
+
+  .score-big { font-size:2rem; font-weight:900; line-height:1; }
+  .score-label { font-size:.7rem; color:#8a8fa8; margin-top:3px; }
+
+  @media(max-width:720px){ .cmp-grid { grid-template-columns:120px 1fr 1fr; } }
+</style>
+{% endblock %}
+
+{% block content %}
+
+<div class="page-hero">
+  <div class="hero-left">
+    <div class="hero-eyebrow"><i class="fa-solid fa-code-compare" style="margin-right:5px;"></i>Comparaison</div>
+    <div class="hero-title">Analyse A vs Analyse B</div>
+    <div class="hero-sub">Comparez deux évaluations côte à côte</div>
+  </div>
+  <div class="hero-right">
+    <a href="{{ url_for('historique') }}" class="hero-btn hero-btn-outline">
+      <i class="fa-solid fa-arrow-left"></i> Historique
+    </a>
+    <a href="{{ url_for('formulaire') }}" class="hero-btn hero-btn-primary">
+      <i class="fa-solid fa-plus"></i> Nouvelle analyse
+    </a>
+  </div>
+</div>
+
+{% macro diff(va, vb, higher_is_better=True) %}
+  {% set d = vb - va %}
+  {% if d > 0 %}
+    {% if higher_is_better %}
+      <span class="diff-pill up">+{{ d | round(1) }}</span>
+    {% else %}
+      <span class="diff-pill down">+{{ d | round(1) }}</span>
+    {% endif %}
+  {% elif d < 0 %}
+    {% if higher_is_better %}
+      <span class="diff-pill down">{{ d | round(1) }}</span>
+    {% else %}
+      <span class="diff-pill up">{{ d | round(1) }}</span>
+    {% endif %}
+  {% endif %}
+{% endmacro %}
+
+<div class="cmp-grid">
+
+  <!-- EN-TÊTES -->
+  <div class="cmp-head cmp-col-label cmp-head-label">Critère</div>
+  <div class="cmp-head cmp-col-a cmp-head-a">
+    <div>
+      <div style="font-size:.68rem;opacity:.7;text-transform:uppercase;letter-spacing:.06em;margin-bottom:2px;">Analyse A</div>
+      <div>{{ a.inputs.secteur_activite | replace('_',' ') | capitalize }} &middot; {{ a.inputs.province }}</div>
+    </div>
+  </div>
+  <div class="cmp-head cmp-col-b cmp-head-b">
+    <div>
+      <div style="font-size:.68rem;opacity:.7;text-transform:uppercase;letter-spacing:.06em;margin-bottom:2px;">Analyse B</div>
+      <div>{{ b.inputs.secteur_activite | replace('_',' ') | capitalize }} &middot; {{ b.inputs.province }}</div>
+    </div>
+  </div>
+
+  <!-- SCORE -->
+  <div class="cmp-row-key cmp-col-label">Score maturité</div>
+  <div class="cmp-col-a cmp-row-val">
+    <div>
+      <span class="score-big" style="color:{% if a.score >= b.score %}var(--cp-700){% else %}#1a1a2e{% endif %};">{{ a.score }}</span><span style="font-size:.8rem;color:#aab0bc;">/100</span>
+    </div>
+  </div>
+  <div class="cmp-col-b cmp-row-val">
+    <div>
+      <span class="score-big" style="color:{% if b.score > a.score %}#5b21b6{% else %}#1a1a2e{% endif %};">{{ b.score }}</span><span style="font-size:.8rem;color:#aab0bc;">/100</span>
+      {{ diff(a.score, b.score) }}
+    </div>
+  </div>
+
+  <!-- NIVEAU -->
+  {% set col_map = {'danger':'cp-badge-red','warning':'cp-badge-orange','info':'cp-badge-blue','success':'cp-badge-green'} %}
+  <div class="cmp-row-key cmp-col-label">Niveau</div>
+  <div class="cmp-col-a cmp-row-val"><span class="cp-badge {{ col_map.get(a.maturite_couleur,'cp-badge-gray') }}">{{ a.maturite_label }}</span></div>
+  <div class="cmp-col-b cmp-row-val"><span class="cp-badge {{ col_map.get(b.maturite_couleur,'cp-badge-gray') }}">{{ b.maturite_label }}</span></div>
+
+  <!-- SCORE PROJETÉ -->
+  <div class="cmp-row-key cmp-col-label">Score projeté</div>
+  <div class="cmp-col-a cmp-row-val" style="color:#059669;font-weight:700;">{{ a.score_projete }}</div>
+  <div class="cmp-col-b cmp-row-val" style="color:#059669;font-weight:700;">{{ b.score_projete }} {{ diff(a.score_projete, b.score_projete) }}</div>
+
+  <!-- ÉMISSIONS -->
+  <div class="cmp-row-key cmp-col-label">Émissions totales</div>
+  <div class="cmp-col-a cmp-row-val">{{ a.emissions_total }} kgCO₂e</div>
+  <div class="cmp-col-b cmp-row-val">{{ b.emissions_total }} kgCO₂e {{ diff(a.emissions_total, b.emissions_total, higher_is_better=False) }}</div>
+
+  <div class="cmp-row-key cmp-col-label">dont Électricité</div>
+  <div class="cmp-col-a cmp-row-val">{{ a.emissions_elec }}</div>
+  <div class="cmp-col-b cmp-row-val">{{ b.emissions_elec }} {{ diff(a.emissions_elec, b.emissions_elec, higher_is_better=False) }}</div>
+
+  <div class="cmp-row-key cmp-col-label">dont Chauffage</div>
+  <div class="cmp-col-a cmp-row-val">{{ a.emissions_chauf }}</div>
+  <div class="cmp-col-b cmp-row-val">{{ b.emissions_chauf }} {{ diff(a.emissions_chauf, b.emissions_chauf, higher_is_better=False) }}</div>
+
+  <div class="cmp-row-key cmp-col-label">dont Mobilité</div>
+  <div class="cmp-col-a cmp-row-val">{{ a.emissions_mobil }}</div>
+  <div class="cmp-col-b cmp-row-val">{{ b.emissions_mobil }} {{ diff(a.emissions_mobil, b.emissions_mobil, higher_is_better=False) }}</div>
+
+  <!-- INPUTS CLÉ -->
+  <div class="cmp-row-key cmp-col-label">Secteur</div>
+  <div class="cmp-col-a cmp-row-val">{{ a.inputs.secteur_activite | replace('_',' ') | capitalize }}</div>
+  <div class="cmp-col-b cmp-row-val">{{ b.inputs.secteur_activite | replace('_',' ') | capitalize }}</div>
+
+  <div class="cmp-row-key cmp-col-label">Province / Région</div>
+  <div class="cmp-col-a cmp-row-val">{{ a.inputs.province }}</div>
+  <div class="cmp-col-b cmp-row-val">{{ b.inputs.province }}</div>
+
+  <div class="cmp-row-key cmp-col-label">Employés</div>
+  <div class="cmp-col-a cmp-row-val">{{ a.inputs.nb_employes }}</div>
+  <div class="cmp-col-b cmp-row-val">{{ b.inputs.nb_employes }} {{ diff(a.inputs.nb_employes, b.inputs.nb_employes) }}</div>
+
+  <div class="cmp-row-key cmp-col-label">Conso. électrique</div>
+  <div class="cmp-col-a cmp-row-val">{{ a.inputs.conso_kwh_mois }} kWh/mois</div>
+  <div class="cmp-col-b cmp-row-val">{{ b.inputs.conso_kwh_mois }} kWh/mois {{ diff(a.inputs.conso_kwh_mois, b.inputs.conso_kwh_mois, higher_is_better=False) }}</div>
+
+  <div class="cmp-row-key cmp-col-label">Chauffage</div>
+  <div class="cmp-col-a cmp-row-val">{{ a.inputs.chauffage | replace('_',' ') | capitalize }}</div>
+  <div class="cmp-col-b cmp-row-val">{{ b.inputs.chauffage | replace('_',' ') | capitalize }}</div>
+
+  <div class="cmp-row-key cmp-col-label">Panneaux solaires</div>
+  <div class="cmp-col-a cmp-row-val">{% if a.inputs.panneaux_solaires %}<span class="cp-badge cp-badge-green">Oui</span>{% else %}<span class="cp-badge cp-badge-gray">Non</span>{% endif %}</div>
+  <div class="cmp-col-b cmp-row-val">{% if b.inputs.panneaux_solaires %}<span class="cp-badge cp-badge-green">Oui</span>{% else %}<span class="cp-badge cp-badge-gray">Non</span>{% endif %}</div>
+
+  <div class="cmp-row-key cmp-col-label">Télétravail</div>
+  <div class="cmp-col-a cmp-row-val">{{ a.inputs.teletravail_pct }} %</div>
+  <div class="cmp-col-b cmp-row-val">{{ b.inputs.teletravail_pct }} % {{ diff(a.inputs.teletravail_pct, b.inputs.teletravail_pct) }}</div>
+
+  <div class="cmp-row-key cmp-col-label">Recyclage</div>
+  <div class="cmp-col-a cmp-row-val">{{ a.inputs.recyclage_pct }} %</div>
+  <div class="cmp-col-b cmp-row-val">{{ b.inputs.recyclage_pct }} % {{ diff(a.inputs.recyclage_pct, b.inputs.recyclage_pct) }}</div>
+
+  <div class="cmp-row-key cmp-col-label">Achats locaux</div>
+  <div class="cmp-col-a cmp-row-val">{{ a.inputs.achats_locaux_pct }} %</div>
+  <div class="cmp-col-b cmp-row-val">{{ b.inputs.achats_locaux_pct }} % {{ diff(a.inputs.achats_locaux_pct, b.inputs.achats_locaux_pct) }}</div>
+
+  <div class="cmp-row-key cmp-col-label">Certification visée</div>
+  <div class="cmp-col-a cmp-row-val">{{ a.inputs.certification_visee | replace('_',' ') }}</div>
+  <div class="cmp-col-b cmp-row-val">{{ b.inputs.certification_visee | replace('_',' ') }}</div>
+
+  <!-- READINESS -->
+  <div class="cmp-row-key cmp-col-label">Readiness certif.</div>
+  <div class="cmp-col-a cmp-row-val">
+    {% if a.readiness.pret %}<span class="cp-badge cp-badge-green"><i class="fa-solid fa-check" style="font-size:.6rem;"></i> Prêt</span>{% else %}<span class="cp-badge cp-badge-orange">En cours</span>{% endif %}
+  </div>
+  <div class="cmp-col-b cmp-row-val">
+    {% if b.readiness.pret %}<span class="cp-badge cp-badge-green"><i class="fa-solid fa-check" style="font-size:.6rem;"></i> Prêt</span>{% else %}<span class="cp-badge cp-badge-orange">En cours</span>{% endif %}
+  </div>
+
+</div>
+
+<!-- Actions recommandées côte à côte -->
+<div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;">
+  {% for col, r, color in [('A', a, 'var(--cp-800)'), ('B', b, '#5b21b6')] %}
+  <div style="background:#fff;border-radius:14px;border:1px solid #edf0f5;box-shadow:0 1px 8px rgba(0,0,0,.05);overflow:hidden;">
+    <div style="padding:13px 18px;border-bottom:1px solid #f0f2f5;font-weight:700;font-size:.85rem;display:flex;align-items:center;justify-content:space-between;">
+      <span style="display:flex;align-items:center;gap:7px;">
+        <i class="fa-solid fa-list-check" style="color:{{ color }};"></i>
+        Actions prioritaires — Analyse {{ col }}
+      </span>
+      <span style="background:#f0f2f5;color:#555;font-size:.7rem;font-weight:700;padding:2px 8px;border-radius:10px;">{{ r.actions | length }}</span>
+    </div>
+    <div style="padding:14px 18px;">
+      {% for a_item in r.actions %}
+      <div style="display:flex;align-items:center;gap:8px;padding:8px 0;border-bottom:1px solid #f8f9fa;">
+        <div style="width:22px;height:22px;border-radius:6px;background:{{ color }};color:#fff;display:flex;align-items:center;justify-content:center;font-size:.68rem;font-weight:800;flex-shrink:0;">{{ loop.index }}</div>
+        <div style="flex:1;font-size:.8rem;font-weight:600;color:#1a1a2e;">{{ a_item.label }}</div>
+        <span style="font-size:.74rem;font-weight:800;color:#059669;background:#ecfdf5;padding:2px 7px;border-radius:5px;white-space:nowrap;">+{{ a_item.gain }} pts</span>
+      </div>
+      {% else %}
+      <div style="text-align:center;color:#8a8fa8;font-size:.85rem;padding:16px 0;">Niveau maximal atteint 🎉</div>
+      {% endfor %}
+    </div>
+  </div>
+  {% endfor %}
+</div>
+
+{% endblock %}

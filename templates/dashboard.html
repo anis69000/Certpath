@@ -1,0 +1,178 @@
+{% extends "base.html" %}
+{% block title %}Tableau de bord — CertPath{% endblock %}
+
+{% block content %}
+
+<div class="page-hero">
+  <div class="hero-left">
+    <div class="hero-eyebrow"><i class="fa-solid fa-gauge-high" style="margin-right:5px;"></i>Tableau de bord</div>
+    <div class="hero-title">Vue d'ensemble</div>
+    <div class="hero-sub">{{ stats.nb_analyses }} analyse{% if stats.nb_analyses > 1 %}s{% endif %} enregistrée{% if stats.nb_analyses > 1 %}s{% endif %} &nbsp;·&nbsp; Score moyen : <strong>{{ stats.score_moyen }}</strong></div>
+  </div>
+  <div class="hero-right">
+    <a href="{{ url_for('formulaire') }}" class="hero-btn hero-btn-primary">
+      <i class="fa-solid fa-plus"></i> Nouvelle analyse
+    </a>
+  </div>
+</div>
+
+<!-- KPI -->
+<div style="display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin-bottom:24px;">
+  <div class="kpi-tile">
+    <div class="kpi-icon green"><i class="fa-solid fa-magnifying-glass-chart"></i></div>
+    <div>
+      <div class="kpi-value">{{ stats.nb_analyses }}</div>
+      <div class="kpi-label">Analyses totales</div>
+    </div>
+  </div>
+  <div class="kpi-tile">
+    <div class="kpi-icon blue"><i class="fa-solid fa-star-half-stroke"></i></div>
+    <div>
+      <div class="kpi-value">{{ stats.score_moyen }}</div>
+      <div class="kpi-label">Score moyen</div>
+    </div>
+  </div>
+  <div class="kpi-tile">
+    <div class="kpi-icon green"><i class="fa-solid fa-circle-check"></i></div>
+    <div>
+      <div class="kpi-value">{{ stats.pret_certif }}</div>
+      <div class="kpi-label">Prêtes pour certification</div>
+    </div>
+  </div>
+  <div class="kpi-tile">
+    <div class="kpi-icon orange"><i class="fa-solid fa-building-circle-exclamation"></i></div>
+    <div>
+      <div class="kpi-value">{{ stats.niveau_initiale }}</div>
+      <div class="kpi-label">Niveau Initiale</div>
+    </div>
+  </div>
+</div>
+
+<!-- CHARTS ROW -->
+<div style="display:grid;grid-template-columns:1fr 1fr;gap:20px;margin-bottom:24px;">
+
+  <!-- Distribution par niveau -->
+  <div class="cp-card">
+    <div class="cp-card-header">
+      <span><i class="fa-solid fa-chart-bar"></i> &nbsp;Distribution par niveau de maturité</span>
+    </div>
+    <div class="cp-card-body">
+      <canvas id="distChart" height="200"></canvas>
+    </div>
+  </div>
+
+  <!-- Scores par secteur -->
+  <div class="cp-card">
+    <div class="cp-card-header">
+      <span><i class="fa-solid fa-chart-pie"></i> &nbsp;Répartition des certifications visées</span>
+    </div>
+    <div class="cp-card-body">
+      <canvas id="certifChart" height="200"></canvas>
+    </div>
+  </div>
+
+</div>
+
+<!-- TABLE -->
+<div class="cp-card">
+  <div class="cp-card-header">
+    <span><i class="fa-solid fa-table-list"></i> &nbsp;Dernières analyses</span>
+    <a href="{{ url_for('historique') }}" style="font-size:.8rem;color:var(--cp-700);text-decoration:none;font-weight:600;">
+      Voir tout <i class="fa-solid fa-arrow-right" style="font-size:.7rem;"></i>
+    </a>
+  </div>
+  <div style="overflow-x:auto;">
+    <table class="cp-table">
+      <thead>
+        <tr>
+          <th>#</th>
+          <th>Secteur</th>
+          <th>Province</th>
+          <th>Employés</th>
+          <th>Score</th>
+          <th>Niveau</th>
+          <th>Certification</th>
+          <th>Readiness</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for r in resultats[-10:]|reverse %}
+        <tr>
+          <td style="color:#bbb;">{{ loop.index }}</td>
+          <td style="font-weight:500;">{{ r.inputs.secteur_activite | replace('_',' ') | capitalize }}</td>
+          <td>{{ r.inputs.province }}</td>
+          <td>{{ r.inputs.nb_employes }}</td>
+          <td>
+            <span style="font-weight:700;color:var(--cp-800);">{{ r.score }}</span>
+            <span style="color:#bbb;font-size:.75rem;">/100</span>
+          </td>
+          <td>
+            {% set col_map = {'danger':'cp-badge-red','warning':'cp-badge-orange','info':'cp-badge-blue','success':'cp-badge-green'} %}
+            <span class="cp-badge {{ col_map.get(r.maturite_couleur,'cp-badge-gray') }}">{{ r.maturite_label }}</span>
+          </td>
+          <td style="font-size:.82rem;">{{ r.inputs.certification_visee | replace('_',' ') }}</td>
+          <td>
+            {% if r.readiness.pret %}
+            <span class="cp-badge cp-badge-green">Prêt</span>
+            {% else %}
+            <span class="cp-badge cp-badge-orange">En cours</span>
+            {% endif %}
+          </td>
+        </tr>
+        {% else %}
+        <tr>
+          <td colspan="8" style="text-align:center;color:#bbb;padding:32px;">
+            Aucune analyse pour le moment.
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+{% endblock %}
+
+{% block scripts %}
+<script>
+const distData = {{ stats.distribution | tojson }};
+const distCtx = document.getElementById('distChart').getContext('2d');
+new Chart(distCtx, {
+  type: 'bar',
+  data: {
+    labels: ['Initiale','En développement','Intermédiaire','Avancée'],
+    datasets: [{
+      data: [distData[0]||0, distData[1]||0, distData[2]||0, distData[3]||0],
+      backgroundColor: ['#dc3545','#fd7e14','#0d9fd1','#198754'],
+      borderRadius: 6, borderWidth: 0,
+    }]
+  },
+  options: {
+    responsive: true, maintainAspectRatio: false,
+    plugins: { legend: { display: false } },
+    scales: {
+      y: { beginAtZero: true, grid: { color:'#f0f2f5' }, ticks:{ stepSize:1 } },
+      x: { grid: { display: false } }
+    }
+  }
+});
+
+const certifData = {{ stats.certif_dist | tojson }};
+const cCtx = document.getElementById('certifChart').getContext('2d');
+new Chart(cCtx, {
+  type: 'doughnut',
+  data: {
+    labels: Object.keys(certifData),
+    datasets: [{
+      data: Object.values(certifData),
+      backgroundColor: ['#2d6a4f','#52b788','#d8f3dc'],
+      borderWidth: 3, borderColor: '#fff'
+    }]
+  },
+  options: {
+    responsive: true, maintainAspectRatio: false,
+    plugins: { legend: { position:'bottom', labels:{ font:{size:11}, padding:8 } } }
+  }
+});
+</script>
+{% endblock %}

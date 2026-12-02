@@ -1,0 +1,63 @@
+{% extends "base.html" %}
+{% block title %}CertPath — Maturité environnementale PME{% endblock %}
+{% block content %}
+
+<div class="hero-section text-center py-5 mb-5">
+  <div class="hero-icon mb-3">🌿</div>
+  <h1 class="display-5 fw-bold text-certpath">CertPath</h1>
+  <p class="lead text-muted mb-2">Score de maturité environnementale pour PME canadiennes et françaises</p>
+  <p class="text-muted mb-4">Obtenez votre score sur 100, identifiez votre niveau de maturité et recevez vos 5 actions prioritaires.</p>
+  <a href="{{ url_for('login') }}" class="btn btn-certpath btn-lg px-5">
+    <i class="fas fa-leaf me-2"></i>Analyser ma PME
+  </a>
+</div>
+
+<div class="row g-4 mb-5">
+  <div class="col-md-4">
+    <div class="card h-100 border-0 shadow-sm text-center p-4">
+      <div class="fs-1 mb-3">📊</div>
+      <h5 class="fw-bold">Score sur 100</h5>
+      <p class="text-muted">Évaluation basée sur vos émissions réelles comparées aux benchmarks sectoriels ADEME (11 869 bilans GES).</p>
+    </div>
+  </div>
+  <div class="col-md-4">
+    <div class="card h-100 border-0 shadow-sm text-center p-4">
+      <div class="fs-1 mb-3">🏆</div>
+      <h5 class="fw-bold">4 niveaux de maturité</h5>
+      <p class="text-muted">Initiale → En développement → Intermédiaire → Avancée. Sachez où vous en êtes et ce qu'il vous manque.</p>
+    </div>
+  </div>
+  <div class="col-md-4">
+    <div class="card h-100 border-0 shadow-sm text-center p-4">
+      <div class="fs-1 mb-3">🎯</div>
+      <h5 class="fw-bold">Top 5 actions</h5>
+      <p class="text-muted">Actions prioritaires simulées avec le gain de points estimé pour chacune, triées par impact.</p>
+    </div>
+  </div>
+</div>
+
+<div class="row g-4 mb-5">
+  <div class="col-md-6">
+    <div class="card border-0 shadow-sm p-4">
+      <h5 class="fw-bold mb-3">🇨🇦 Données réelles Canada & France</h5>
+      <ul class="list-unstyled text-muted">
+        <li>✅ Facteurs d'émission ADEME Base Carbone V23.6</li>
+        <li>✅ NIR 2024 Environnement Canada</li>
+        <li>✅ Électricité QC : 0,0013 kgCO2e/kWh (vs AB : 0,68)</li>
+        <li>✅ 27 000 profils PME synthétiques entraînés</li>
+      </ul>
+    </div>
+  </div>
+  <div class="col-md-6">
+    <div class="card border-0 shadow-sm p-4">
+      <h5 class="fw-bold mb-3">🏅 Certifications couvertes</h5>
+      <ul class="list-unstyled text-muted">
+        <li>🌱 <strong>ISO 14001</strong> — Système de management environnemental</li>
+        <li>⭐ <strong>B Corp</strong> — Impact social & environnemental</li>
+        <li>🇫🇷 <strong>Label Bas-Carbone</strong> — Projets de réduction France</li>
+      </ul>
+    </div>
+  </div>
+</div>
+
+{% endblock %}
