@@ -18,7 +18,123 @@ USERS = {
 
 # ── Stockage en mémoire ───────────────────────────────────────────────────────
 _resultats_store = []
-_profil_store    = {}
+_profil_store    = {
+    'nom':                 'EcoConsult France',
+    'secteur':             'services',
+    'province':            'FR',
+    'nb_employes':         '24',
+    'surface_m2':          '420',
+    'adresse':             '14 rue de Rivoli, 75001 Paris',
+    'site_web':            'https://ecoconsult-france.fr',
+    'responsable':         'Marie Leclerc',
+    'certification_visee': 'ISO_14001',
+}
+
+
+# ── Données de démonstration ──────────────────────────────────────────────────
+def _seed_demo_data():
+    """Pré-charge 10 analyses d'EcoConsult France (2020-2024) pour montrer
+    l'évolution de la maturité environnementale dans le temps.
+    Profil constant : services / FR / 24 employés / 420 m2 / ISO_14001.
+    Les données opérationnelles progressent régulièrement sur 5 ans.
+    """
+    # Données de base de l'entreprise — identiques sur toutes les analyses
+    base = {
+        'secteur_activite':  'services',
+        'province':          'FR',
+        'nb_employes':       '24',
+        'surface_m2':        '420',
+        'certification_visee': 'ISO_14001',
+    }
+
+    profils_demo = [
+        # ── 2020 : point de départ — chauffage mazout, peu de télétravail ──
+        {**base,  # Janv 2020 — Initiale
+         'conso_kwh_mois': '5200', 'chauffage': 'mazout',
+         'km_deplacements_mois': '4800', 'part_avion_pct': '30',
+         'teletravail_pct': '5',  'dechets_kg_mois': '280',
+         'recyclage_pct': '15',   'achats_locaux_pct': '10'},
+
+        {**base,  # Juil 2020 — Initiale (télétravail COVID, premiers gestes)
+         'conso_kwh_mois': '4900', 'chauffage': 'mazout',
+         'km_deplacements_mois': '3200', 'part_avion_pct': '20',
+         'teletravail_pct': '25', 'dechets_kg_mois': '240',
+         'recyclage_pct': '22',   'achats_locaux_pct': '18'},
+
+        # ── 2021 : passage au gaz naturel, télétravail ancré ──
+        {**base,  # Janv 2021 — En développement
+         'conso_kwh_mois': '4400', 'chauffage': 'gaz_naturel',
+         'km_deplacements_mois': '2800', 'part_avion_pct': '15',
+         'teletravail_pct': '35', 'dechets_kg_mois': '210',
+         'recyclage_pct': '32',   'achats_locaux_pct': '25'},
+
+        {**base,  # Juil 2021 — En développement
+         'conso_kwh_mois': '4100', 'chauffage': 'gaz_naturel',
+         'km_deplacements_mois': '2500', 'part_avion_pct': '12',
+         'teletravail_pct': '40', 'dechets_kg_mois': '185',
+         'recyclage_pct': '40',   'achats_locaux_pct': '30'},
+
+        # ── 2022 : installation pompe à chaleur ──
+        {**base,  # Janv 2022 — Intermédiaire
+         'conso_kwh_mois': '3600', 'chauffage': 'pompe_chaleur',
+         'km_deplacements_mois': '2200', 'part_avion_pct': '18',
+         'teletravail_pct': '42', 'dechets_kg_mois': '165',
+         'recyclage_pct': '50',   'achats_locaux_pct': '35'},
+
+        {**base,  # Juil 2022 — Intermédiaire
+         'conso_kwh_mois': '3300', 'chauffage': 'pompe_chaleur',
+         'km_deplacements_mois': '1900', 'part_avion_pct': '15',
+         'teletravail_pct': '48', 'dechets_kg_mois': '145',
+         'recyclage_pct': '58',   'achats_locaux_pct': '40'},
+
+        # ── 2023 : panneaux solaires installés ──
+        {**base,  # Janv 2023 — Intermédiaire haute
+         'conso_kwh_mois': '2900', 'chauffage': 'pompe_chaleur',
+         'panneaux_solaires': 'on',
+         'km_deplacements_mois': '1600', 'part_avion_pct': '12',
+         'teletravail_pct': '55', 'dechets_kg_mois': '130',
+         'recyclage_pct': '65',   'achats_locaux_pct': '45'},
+
+        {**base,  # Juil 2023 — Avancée (premier passage)
+         'conso_kwh_mois': '2600', 'chauffage': 'pompe_chaleur',
+         'panneaux_solaires': 'on',
+         'km_deplacements_mois': '1300', 'part_avion_pct': '10',
+         'teletravail_pct': '62', 'dechets_kg_mois': '110',
+         'recyclage_pct': '72',   'achats_locaux_pct': '52'},
+
+        # ── 2024 : optimisation continue ──
+        {**base,  # Janv 2024 — Avancée
+         'conso_kwh_mois': '2300', 'chauffage': 'pompe_chaleur',
+         'panneaux_solaires': 'on',
+         'km_deplacements_mois': '1000', 'part_avion_pct': '8',
+         'teletravail_pct': '68', 'dechets_kg_mois': '95',
+         'recyclage_pct': '78',   'achats_locaux_pct': '58'},
+
+        {**base,  # Juil 2024 — Avancée consolidée
+         'conso_kwh_mois': '2100', 'chauffage': 'pompe_chaleur',
+         'panneaux_solaires': 'on',
+         'km_deplacements_mois': '800', 'part_avion_pct': '6',
+         'teletravail_pct': '72', 'dechets_kg_mois': '82',
+         'recyclage_pct': '83',   'achats_locaux_pct': '64'},
+    ]
+
+    dates_demo = [
+        '15/01/2020', '10/07/2020',
+        '18/01/2021', '14/07/2021',
+        '20/01/2022', '19/07/2022',
+        '23/01/2023', '17/07/2023',
+        '22/01/2024', '16/07/2024',
+    ]
+
+    for p, d in zip(profils_demo, dates_demo):
+        try:
+            r = run_predict(p)
+            r['horodatage'] = d   # date fictive pour simuler l'historique
+            _resultats_store.append(r)
+        except Exception as e:
+            app.logger.warning(
+                f'[seed] Analyse ignorée ({d}): {e}'
+            )
 
 
 def login_required(f):
@@ -277,6 +393,9 @@ def dashboard():
 def api_stats():
     return jsonify({'nb_analyses': len(_resultats_store)})
 
+
+# ── Démarrage ─────────────────────────────────────────────────────────────────
+_seed_demo_data()
 
 if __name__ == '__main__':
     app.run(debug=True, port=5000)
