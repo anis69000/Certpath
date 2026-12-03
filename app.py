@@ -48,74 +48,74 @@ def _seed_demo_data():
     }
 
     profils_demo = [
-        # ── 2020 : point de départ — chauffage mazout, peu de télétravail ──
+        # ── 2020 : point de départ — mazout, peu de bonnes pratiques ──
         {**base,  # Janv 2020 — Initiale
-         'conso_kwh_mois': '5200', 'chauffage': 'mazout',
-         'km_deplacements_mois': '4800', 'part_avion_pct': '30',
-         'teletravail_pct': '5',  'dechets_kg_mois': '280',
-         'recyclage_pct': '15',   'achats_locaux_pct': '10'},
+         'conso_kwh_mois': '4500', 'chauffage': 'mazout',
+         'km_deplacements_mois': '3500', 'part_avion_pct': '25',
+         'teletravail_pct': '10', 'dechets_kg_mois': '240',
+         'recyclage_pct': '20',   'achats_locaux_pct': '15'},
 
-        {**base,  # Juil 2020 — Initiale (télétravail COVID, premiers gestes)
-         'conso_kwh_mois': '4900', 'chauffage': 'mazout',
-         'km_deplacements_mois': '3200', 'part_avion_pct': '20',
-         'teletravail_pct': '25', 'dechets_kg_mois': '240',
-         'recyclage_pct': '22',   'achats_locaux_pct': '18'},
+        {**base,  # Juil 2020 — Initiale (COVID : télétravail forcé)
+         'conso_kwh_mois': '4200', 'chauffage': 'mazout',
+         'km_deplacements_mois': '2800', 'part_avion_pct': '18',
+         'teletravail_pct': '28', 'dechets_kg_mois': '215',
+         'recyclage_pct': '28',   'achats_locaux_pct': '20'},
 
         # ── 2021 : passage au gaz naturel, télétravail ancré ──
         {**base,  # Janv 2021 — En développement
-         'conso_kwh_mois': '4400', 'chauffage': 'gaz_naturel',
-         'km_deplacements_mois': '2800', 'part_avion_pct': '15',
-         'teletravail_pct': '35', 'dechets_kg_mois': '210',
-         'recyclage_pct': '32',   'achats_locaux_pct': '25'},
+         'conso_kwh_mois': '4000', 'chauffage': 'gaz_naturel',
+         'km_deplacements_mois': '2500', 'part_avion_pct': '15',
+         'teletravail_pct': '35', 'dechets_kg_mois': '190',
+         'recyclage_pct': '36',   'achats_locaux_pct': '26'},
 
         {**base,  # Juil 2021 — En développement
-         'conso_kwh_mois': '4100', 'chauffage': 'gaz_naturel',
-         'km_deplacements_mois': '2500', 'part_avion_pct': '12',
-         'teletravail_pct': '40', 'dechets_kg_mois': '185',
-         'recyclage_pct': '40',   'achats_locaux_pct': '30'},
+         'conso_kwh_mois': '3700', 'chauffage': 'gaz_naturel',
+         'km_deplacements_mois': '2200', 'part_avion_pct': '12',
+         'teletravail_pct': '40', 'dechets_kg_mois': '170',
+         'recyclage_pct': '43',   'achats_locaux_pct': '32'},
 
         # ── 2022 : installation pompe à chaleur ──
         {**base,  # Janv 2022 — Intermédiaire
-         'conso_kwh_mois': '3600', 'chauffage': 'pompe_chaleur',
-         'km_deplacements_mois': '2200', 'part_avion_pct': '18',
-         'teletravail_pct': '42', 'dechets_kg_mois': '165',
-         'recyclage_pct': '50',   'achats_locaux_pct': '35'},
-
-        {**base,  # Juil 2022 — Intermédiaire
          'conso_kwh_mois': '3300', 'chauffage': 'pompe_chaleur',
          'km_deplacements_mois': '1900', 'part_avion_pct': '15',
-         'teletravail_pct': '48', 'dechets_kg_mois': '145',
-         'recyclage_pct': '58',   'achats_locaux_pct': '40'},
+         'teletravail_pct': '44', 'dechets_kg_mois': '150',
+         'recyclage_pct': '52',   'achats_locaux_pct': '37'},
+
+        {**base,  # Juil 2022 — Intermédiaire
+         'conso_kwh_mois': '3000', 'chauffage': 'pompe_chaleur',
+         'km_deplacements_mois': '1700', 'part_avion_pct': '13',
+         'teletravail_pct': '48', 'dechets_kg_mois': '135',
+         'recyclage_pct': '60',   'achats_locaux_pct': '42'},
 
         # ── 2023 : panneaux solaires installés ──
         {**base,  # Janv 2023 — Intermédiaire haute
-         'conso_kwh_mois': '2900', 'chauffage': 'pompe_chaleur',
+         'conso_kwh_mois': '2800', 'chauffage': 'pompe_chaleur',
          'panneaux_solaires': 'on',
-         'km_deplacements_mois': '1600', 'part_avion_pct': '12',
-         'teletravail_pct': '55', 'dechets_kg_mois': '130',
-         'recyclage_pct': '65',   'achats_locaux_pct': '45'},
+         'km_deplacements_mois': '1500', 'part_avion_pct': '10',
+         'teletravail_pct': '54', 'dechets_kg_mois': '120',
+         'recyclage_pct': '66',   'achats_locaux_pct': '46'},
 
         {**base,  # Juil 2023 — Avancée (premier passage)
-         'conso_kwh_mois': '2600', 'chauffage': 'pompe_chaleur',
+         'conso_kwh_mois': '2500', 'chauffage': 'pompe_chaleur',
          'panneaux_solaires': 'on',
-         'km_deplacements_mois': '1300', 'part_avion_pct': '10',
-         'teletravail_pct': '62', 'dechets_kg_mois': '110',
-         'recyclage_pct': '72',   'achats_locaux_pct': '52'},
+         'km_deplacements_mois': '1200', 'part_avion_pct': '8',
+         'teletravail_pct': '62', 'dechets_kg_mois': '105',
+         'recyclage_pct': '73',   'achats_locaux_pct': '54'},
 
         # ── 2024 : optimisation continue ──
         {**base,  # Janv 2024 — Avancée
-         'conso_kwh_mois': '2300', 'chauffage': 'pompe_chaleur',
+         'conso_kwh_mois': '2200', 'chauffage': 'pompe_chaleur',
          'panneaux_solaires': 'on',
-         'km_deplacements_mois': '1000', 'part_avion_pct': '8',
-         'teletravail_pct': '68', 'dechets_kg_mois': '95',
-         'recyclage_pct': '78',   'achats_locaux_pct': '58'},
+         'km_deplacements_mois': '950', 'part_avion_pct': '7',
+         'teletravail_pct': '68', 'dechets_kg_mois': '90',
+         'recyclage_pct': '79',   'achats_locaux_pct': '59'},
 
         {**base,  # Juil 2024 — Avancée consolidée
-         'conso_kwh_mois': '2100', 'chauffage': 'pompe_chaleur',
+         'conso_kwh_mois': '2000', 'chauffage': 'pompe_chaleur',
          'panneaux_solaires': 'on',
-         'km_deplacements_mois': '800', 'part_avion_pct': '6',
-         'teletravail_pct': '72', 'dechets_kg_mois': '82',
-         'recyclage_pct': '83',   'achats_locaux_pct': '64'},
+         'km_deplacements_mois': '750', 'part_avion_pct': '5',
+         'teletravail_pct': '72', 'dechets_kg_mois': '78',
+         'recyclage_pct': '84',   'achats_locaux_pct': '65'},
     ]
 
     dates_demo = [
