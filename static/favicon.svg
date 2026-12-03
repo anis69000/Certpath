@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <!-- Fond vert -->
+  <rect width="64" height="64" rx="14" fill="#16a34a"/>
+  <!-- Feuille blanche simplifiée -->
+  <path d="M32 10 C18 10 10 22 12 34 C14 44 22 54 32 54 C42 54 50 44 52 34 C54 22 46 10 32 10 Z"
+        fill="white" opacity="0.18"/>
+  <!-- Lettres CP blanches -->
+  <text x="32" y="43" font-family="Arial, sans-serif" font-weight="900"
+        font-size="26" fill="white" text-anchor="middle" letter-spacing="-1">CP</text>
+  <!-- Petite feuille accent en haut à droite -->
+  <path d="M46 14 C50 10 56 12 54 18 C52 22 46 20 46 14 Z" fill="#4ade80"/>
+</svg>
